@@ -25,8 +25,23 @@
 - 18 語系公開顯示名稱已填妥於 `tools/directory-names.json`。
 
 ## 公開目錄與 Local 測試清單狀態
-- 公開目錄 `webApps`：依指示走投遞箱排隊（`directory-queue.mjs` / `publish-app.mjs --queue`），避免搶 `webApps` 鎖。
-- Local 測試清單：以 `node tools/catalog.mjs --add chess-clock "雙人棋鐘"` 登記。
+- 公開目錄 `webApps`：**待發布後排隊**（本機已完整驗收並提交，但 `peterkuo/chess-clock` 尚未建倉推送，依 `publishing.md` 須待 Pages 正式上線後再執行 `node ../webapp-kit/tools/directory-queue.mjs enqueue chess-clock`）。
+- Local 測試清單：已執行 `node tools/catalog.mjs --add chess-clock "雙人棋鐘"` 寫入 `catalog.local`（`--refresh` 因 4417 預覽服務未啟動回傳 `fetch failed`，待啟動服務後刷新）。
+
+## 本機存檔與 GitHub 建倉冷卻阻礙（2026-12-25）
+- **本機 Git**：獨立儲存庫已建立（分支 `main`），初始提交已完成（`v001 · Beta`，`e239509a9a6265f2bd2901acb159eed3e16c237c`），工作區乾淨。
+- **建倉阻礙（嚴守 `gh-throttle` 閘道未繞過）**：`node tools/gh-throttle.mjs acquire --wait 90 --owner antigravity-chess-clock` 回報 `blockedBy: "cooldown"`（`GitHub secondary rate limit: createRepository`，由 `antigravity-flip-score` 登記），冷卻至 **`2026-12-25T07:52:24.046Z`（台灣時間 `15:52:24`）**。
+- **冷卻解除後一鍵續跑指令**（先重新取得 `chess-clock` 鎖）：
+```powershell
+node C:\projects\webApp\webapp-kit\tools\gh-throttle.mjs acquire --wait 90 --owner antigravity-chess-clock
+gh repo create peterkuo/chess-clock --public --description "Tactile tabletop mechanical chess clock with Fischer increment, Go byo-yomi, 180° face-to-face mode, synthesized click sound, and Wake Lock. Offline-ready, zero uploads." --homepage "https://peterkuo.github.io/chess-clock/"
+Set-Location C:\projects\webApp\chess-clock
+git remote add origin https://github.com/peterkuo/chess-clock.git
+git push -u origin main
+gh api -X POST repos/peterkuo/chess-clock/pages -f source[branch]=main -f source[path]=/
+# 確認 Pages 上線且 version.js 為 v001 後：
+node C:\projects\webApp\webapp-kit\tools\directory-queue.mjs enqueue chess-clock --version v001 --url https://peterkuo.github.io/chess-clock/
+```
 
 ## 本機預覽、測試、建置及發布指令
 ```sh

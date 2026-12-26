@@ -17,7 +17,10 @@
 :root {
   --bg: #eceae2;
   --surface: #f7f5ee;
+  --surface-white: #fbfaf5;
+  --surface-black: #e8e5dc;
   --surface-active: #ffffff;
+  --surface-black-active: #f4f2ea;
   --surface-depressed: #e5e2d8;
   --ink: #222824;
   --ink-soft: #4e5650;
@@ -33,18 +36,18 @@
   --line: #d4d0c4;
   --radius: 16px;
   --tap-min: 44px;
-  --top-gap: 40px;
+  --top-gap: 14px;
   font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: var(--bg);
   color: var(--ink);
 }
 
 @supports (height: 1svh) {
-  :root { --top-gap: clamp(40px, 6svh, 72px); }
+  :root { --top-gap: clamp(12px, 2svh, 24px); }
 }
 
 @media (max-height: 500px) {
-  :root { --top-gap: 28px; }
+  :root { --top-gap: 10px; }
 }
 
 * { box-sizing: border-box; }
@@ -204,6 +207,13 @@ select, .icon-btn, #offline {
 }
 
 /* Giant Mechanical Rocker Paddles */
+.paddle-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 168px;
+}
+
 .paddle {
   position: relative;
   display: block;
@@ -227,7 +237,7 @@ select, .icon-btn, #offline {
   height: 100%;
   padding: clamp(14px, 2.5vmin, 28px) clamp(16px, 3vmin, 34px);
   border-radius: 20px;
-  background: var(--surface);
+  background: var(--surface-white);
   color: var(--ink-soft);
   border: 1.5px solid var(--line);
   border-top: 6px solid transparent;
@@ -236,6 +246,19 @@ select, .icon-btn, #offline {
     0 1px 0 rgba(255, 255, 255, 0.65);
   transform: translateY(2px);
   transition: transform 90ms ease-out, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
+}
+
+.paddle[data-color="black"] .paddle-surface {
+  background: var(--surface-black);
+  border-color: #c5c1b4;
+}
+
+.paddle[data-color="black"] .dot-fill {
+  fill: currentColor;
+}
+
+.paddle[data-color="white"] .dot-fill {
+  fill: #ffffff;
 }
 
 .paddle-top .paddle-surface {
@@ -257,6 +280,10 @@ select, .icon-btn, #offline {
     0 2px 4px rgba(28, 38, 32, 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
   transform: translateY(-2px);
+}
+
+.paddle[data-color="black"].is-active .paddle-surface {
+  background: var(--surface-black-active);
 }
 
 .clock-stage[data-facing="opposite"] .paddle-top.is-active .paddle-surface {
@@ -457,6 +484,48 @@ select, .icon-btn, #offline {
   display: inline-block;
 }
 
+/* Paused-only ±10s Time Adjustment Bar (hidden in idle/running/flagged) */
+.adjust-bar {
+  display: none;
+  position: absolute;
+  inset-inline: 14px;
+  inset-block-end: 10px;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.clock-stage[data-phase="paused"] .adjust-bar {
+  display: flex;
+}
+
+.clock-stage[data-facing="opposite"] .adjust-bar-top {
+  inset-block-end: auto;
+  inset-block-start: 10px;
+  transform: rotate(180deg);
+}
+
+.adjust-btn {
+  pointer-events: auto;
+  min-width: 58px;
+  min-height: var(--tap-min);
+  padding: 6px 12px;
+  border: 1px solid #b8b3a6;
+  border-radius: 12px;
+  background: rgba(255, 254, 249, 0.94);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 2px 6px rgba(24, 30, 26, 0.12);
+}
+
+.adjust-btn:hover { background: #ffffff; border-color: var(--accent); color: var(--accent); }
+.adjust-btn:active { background: var(--surface-depressed); transform: translateY(1px); }
+
 /* Anodized Center Mechanical Control Bridge */
 .control-bridge {
   display: flex;
@@ -531,7 +600,7 @@ select, .icon-btn, #offline {
   display: none;
 }
 
-#flipBtn[aria-pressed="true"] {
+#swapBtn[aria-pressed="true"] {
   border-color: rgba(159, 212, 185, 0.55);
   color: #c8ebd9;
 }
@@ -574,34 +643,23 @@ select, .icon-btn, #offline {
 
 .reset-hint {
   position: absolute;
-  inset-block-end: calc(100% + 8px);
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #242a26;
-  color: #fff6e6;
-  font-size: 0.78rem;
-  font-weight: 600;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 140ms ease;
-}
-
-.reset-hint:not(:empty) {
-  opacity: 1;
 }
 
 /* Landscape / Desktop Side-by-Side Tournament Layout */
 @media (min-width: 760px), (orientation: landscape) and (min-height: 300px) and (min-width: 600px) {
   .clock-stage {
     grid-template-rows: 1fr;
-    grid-template-columns: minmax(0, 1fr) 82px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr);
     gap: 12px;
     align-items: stretch;
   }
 
+  .paddle-slot,
   .paddle {
     min-height: 220px;
   }
@@ -623,9 +681,14 @@ select, .icon-btn, #offline {
     flex-direction: column;
     max-width: none;
     gap: 4px;
-    padding: 8px 4px;
-    font-size: 0.76rem;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    line-height: 1.25;
     text-align: center;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: break-word;
   }
 
   .bridge-play {
@@ -649,11 +712,14 @@ select, .icon-btn, #offline {
   }
 }
 
-/* Non-shifting Toast */
+/* Non-shifting Top Layer Toast (R098) */
 .toast {
   position: fixed;
+  inset: auto;
   inset-block-start: calc(env(safe-area-inset-top, 0px) + var(--top-gap) + 52px);
   inset-inline-start: 50%;
+  margin: 0;
+  border: 0;
   transform: translate(-50%, -6px);
   padding: 8px 16px;
   border-radius: 999px;
@@ -978,34 +1044,40 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </header>
 
     <div id="clockStage" class="clock-stage" data-facing="opposite" data-phase="idle">
-      <button id="padTop" type="button" class="paddle paddle-top" data-side="1" aria-label="Black clock">
-        <span class="paddle-surface">
-          <span class="pad-meta">
-            <span class="player-badge">
-              <svg class="side-dot side-black" viewBox="0 0 16 16" aria-hidden="true">
-                <circle cx="8" cy="8" r="6" fill="currentColor"/>
+      <div class="paddle-slot paddle-slot-top">
+        <button id="padTop" type="button" class="paddle paddle-top" data-side="1" data-color="black" aria-label="Black clock">
+          <span class="paddle-surface">
+            <span class="pad-meta">
+              <span class="player-badge">
+                <svg class="side-dot" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle class="dot-fill" cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+                <span id="labelTop" class="side-name" data-text="black">Black</span>
+              </span>
+              <span class="pad-stats">
+                <span id="ruleTop" class="rule-chip" dir="ltr">+2s</span>
+                <span class="move-chip" dir="ltr"><span class="move-label" data-text="movesShort">MV</span> <span id="movesTop">0</span></span>
+              </span>
+            </span>
+            <span class="time-wrap" dir="ltr">
+              <span id="timeTop" class="time-display">
+                <span class="time-main">03:00</span><span class="time-tenths"></span>
+              </span>
+              <span id="flashTop" class="inc-flash" aria-hidden="true"></span>
+            </span>
+            <span class="pad-state">
+              <svg class="flag-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M5 3v14M5 4h9l-2.2 3L14 10H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
-              <span id="labelTop" class="side-name" data-text="black">Black</span>
-            </span>
-            <span class="pad-stats">
-              <span id="ruleTop" class="rule-chip" dir="ltr">+2s</span>
-              <span class="move-chip" dir="ltr"><span class="move-label" data-text="movesShort">MV</span> <span id="movesTop">0</span></span>
+              <span id="stateTop" class="state-text"></span>
             </span>
           </span>
-          <span class="time-wrap" dir="ltr">
-            <span id="timeTop" class="time-display">
-              <span class="time-main">03:00</span><span class="time-tenths"></span>
-            </span>
-            <span id="flashTop" class="inc-flash" aria-hidden="true"></span>
-          </span>
-          <span class="pad-state">
-            <svg class="flag-icon" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M5 3v14M5 4h9l-2.2 3L14 10H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span id="stateTop" class="state-text"></span>
-          </span>
-        </span>
-      </button>
+        </button>
+        <div class="adjust-bar adjust-bar-top" dir="ltr">
+          <button id="topMinusBtn" type="button" class="adjust-btn" aria-label="Subtract 10 seconds">−10s</button>
+          <button id="topPlusBtn" type="button" class="adjust-btn" aria-label="Add 10 seconds">+10s</button>
+        </div>
+      </div>
 
       <nav class="control-bridge" aria-label="Clock controls">
         <button id="presetBtn" type="button" class="bridge-btn bridge-preset" aria-haspopup="dialog" aria-label="Time control">
@@ -1037,9 +1109,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           <span id="resetHint" class="reset-hint" aria-live="polite"></span>
         </button>
 
-        <button id="flipBtn" type="button" class="bridge-btn" aria-pressed="true" aria-label="Flip top display">
+        <button id="swapBtn" type="button" class="bridge-btn" aria-pressed="false" aria-label="Swap Black and White">
           <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M5.5 7.5a5.5 5.5 0 0 1 9-1.5l1.2 1.2M14.5 12.5a5.5 5.5 0 0 1-9 1.5l-1.2-1.2M15.7 3.8v3.4h-3.4M4.3 16.2v-3.4h3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M6.5 4v11M6.5 4l-2.8 2.8M6.5 4l2.8 2.8M13.5 16V5M13.5 16l-2.8-2.8M13.5 16l2.8-2.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
 
@@ -1053,38 +1125,44 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         </button>
       </nav>
 
-      <button id="padBottom" type="button" class="paddle paddle-bottom" data-side="0" aria-label="White clock">
-        <span class="paddle-surface">
-          <span class="pad-meta">
-            <span class="player-badge">
-              <svg class="side-dot side-white" viewBox="0 0 16 16" aria-hidden="true">
-                <circle cx="8" cy="8" r="5.3" fill="#ffffff" stroke="currentColor" stroke-width="1.5"/>
+      <div class="paddle-slot paddle-slot-bottom">
+        <button id="padBottom" type="button" class="paddle paddle-bottom" data-side="0" data-color="white" aria-label="White clock">
+          <span class="paddle-surface">
+            <span class="pad-meta">
+              <span class="player-badge">
+                <svg class="side-dot" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle class="dot-fill" cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+                <span id="labelBottom" class="side-name" data-text="white">White</span>
+              </span>
+              <span class="pad-stats">
+                <span id="ruleBottom" class="rule-chip" dir="ltr">+2s</span>
+                <span class="move-chip" dir="ltr"><span class="move-label" data-text="movesShort">MV</span> <span id="movesBottom">0</span></span>
+              </span>
+            </span>
+            <span class="time-wrap" dir="ltr">
+              <span id="timeBottom" class="time-display">
+                <span class="time-main">03:00</span><span class="time-tenths"></span>
+              </span>
+              <span id="flashBottom" class="inc-flash" aria-hidden="true"></span>
+            </span>
+            <span class="pad-state">
+              <svg class="flag-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M5 3v14M5 4h9l-2.2 3L14 10H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
-              <span id="labelBottom" class="side-name" data-text="white">White</span>
-            </span>
-            <span class="pad-stats">
-              <span id="ruleBottom" class="rule-chip" dir="ltr">+2s</span>
-              <span class="move-chip" dir="ltr"><span class="move-label" data-text="movesShort">MV</span> <span id="movesBottom">0</span></span>
+              <span id="stateBottom" class="state-text"></span>
             </span>
           </span>
-          <span class="time-wrap" dir="ltr">
-            <span id="timeBottom" class="time-display">
-              <span class="time-main">03:00</span><span class="time-tenths"></span>
-            </span>
-            <span id="flashBottom" class="inc-flash" aria-hidden="true"></span>
-          </span>
-          <span class="pad-state">
-            <svg class="flag-icon" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M5 3v14M5 4h9l-2.2 3L14 10H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <span id="stateBottom" class="state-text"></span>
-          </span>
-        </span>
-      </button>
+        </button>
+        <div class="adjust-bar adjust-bar-bottom" dir="ltr">
+          <button id="bottomMinusBtn" type="button" class="adjust-btn" aria-label="Subtract 10 seconds">−10s</button>
+          <button id="bottomPlusBtn" type="button" class="adjust-btn" aria-label="Add 10 seconds">+10s</button>
+        </div>
+      </div>
     </div>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
 
   <dialog id="presetDialog" aria-labelledby="presetTitle">
     <form method="dialog" class="dialog-head">
@@ -1201,6 +1279,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         <input id="tenthsToggle" type="checkbox" checked>
         <span data-text="tenthsLabel">Show tenths below 20s</span>
       </label>
+      <label class="check-row">
+        <input id="flipToggle" type="checkbox" checked>
+        <span data-text="flipLabel">Flip top display 180°</span>
+      </label>
     </section>
 
     <section class="guide-body">
@@ -1241,7 +1323,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1813,6 +1895,10 @@ const clockMessages = {
     "tapAgainReset": "Tap again to reset",
     "resetDone": "Clock reset",
     "flipLabel": "Flip top display 180°",
+    "swapLabel": "Swap Black & White",
+    "swappedToast": "Sides swapped",
+    "adjustMinus": "Subtract 10 seconds",
+    "adjustPlus": "Add 10 seconds",
     "soundToggleLabel": "Toggle click sound",
     "sharePreset": "Share time control",
     "shareHint": "Copies a link with the current time control so both players can open it.",
@@ -1880,6 +1966,10 @@ const clockMessages = {
     "tapAgainReset": "再按一次重置",
     "resetDone": "棋鐘已歸零",
     "flipLabel": "上方倒轉 180°",
+    "swapLabel": "互換黑白",
+    "swappedToast": "已互換黑白",
+    "adjustMinus": "減少 10 秒",
+    "adjustPlus": "增加 10 秒",
     "soundToggleLabel": "切換按鍵音效",
     "sharePreset": "分享目前時間設定",
     "shareHint": "複製帶有目前時間與加秒／讀秒規則的連結。",
@@ -1947,6 +2037,10 @@ const clockMessages = {
     "tapAgainReset": "再按一次重置",
     "resetDone": "棋钟已归零",
     "flipLabel": "上方倒转 180°",
+    "swapLabel": "互换黑白",
+    "swappedToast": "已互换黑白",
+    "adjustMinus": "减少 10 秒",
+    "adjustPlus": "增加 10 秒",
     "soundToggleLabel": "切换按键音效",
     "sharePreset": "分享当前时间设置",
     "shareHint": "复制带有当前时间与加秒／读秒规则的链接。",
@@ -2014,6 +2108,10 @@ const clockMessages = {
     "tapAgainReset": "もう一度押してリセット",
     "resetDone": "リセットしました",
     "flipLabel": "上段を180°反転",
+    "swapLabel": "先手・後手を入替",
+    "swappedToast": "先手・後手を入れ替えました",
+    "adjustMinus": "10秒減らす",
+    "adjustPlus": "10秒増やす",
     "soundToggleLabel": "クリック音を切替",
     "sharePreset": "持ち時間設定を共有",
     "shareHint": "現在の持ち時間設定リンクをコピーします。",
@@ -2081,6 +2179,10 @@ const clockMessages = {
     "tapAgainReset": "한 번 더 눌러 초기화",
     "resetDone": "초기화되었습니다",
     "flipLabel": "상단 180° 회전",
+    "swapLabel": "흑·백 자리 바꾸기",
+    "swappedToast": "흑·백이 바뀌었습니다",
+    "adjustMinus": "10초 빼기",
+    "adjustPlus": "10초 더하기",
     "soundToggleLabel": "소리 켜기/끄기",
     "sharePreset": "시간 설정 공유",
     "shareHint": "현재 시간 설정 링크를 복사합니다.",
@@ -2148,6 +2250,10 @@ const clockMessages = {
     "tapAgainReset": "Toca otra vez para reiniciar",
     "resetDone": "Reloj reiniciado",
     "flipLabel": "Girar pantalla superior 180°",
+    "swapLabel": "Intercambiar blancas y negras",
+    "swappedToast": "Lados intercambiados",
+    "adjustMinus": "Restar 10 segundos",
+    "adjustPlus": "Sumar 10 segundos",
     "soundToggleLabel": "Sonido",
     "sharePreset": "Compartir control de tiempo",
     "shareHint": "Copia un enlace con esta configuración.",
@@ -2215,6 +2321,10 @@ const clockMessages = {
     "tapAgainReset": "Toque novamente para zerar",
     "resetDone": "Relógio zerado",
     "flipLabel": "Girar topo 180°",
+    "swapLabel": "Trocar brancas e pretas",
+    "swappedToast": "Lados trocados",
+    "adjustMinus": "Subtrair 10 segundos",
+    "adjustPlus": "Adicionar 10 segundos",
     "soundToggleLabel": "Som",
     "sharePreset": "Compartilhar tempo",
     "shareHint": "Copia um link com este controle de tempo.",
@@ -2282,6 +2392,10 @@ const clockMessages = {
     "tapAgainReset": "Appuyez encore pour réinitialiser",
     "resetDone": "Pendule réinitialisée",
     "flipLabel": "Pivoter le haut à 180°",
+    "swapLabel": "Inverser blancs et noirs",
+    "swappedToast": "Côtés inversés",
+    "adjustMinus": "Retirer 10 secondes",
+    "adjustPlus": "Ajouter 10 secondes",
     "soundToggleLabel": "Son",
     "sharePreset": "Partager la cadence",
     "shareHint": "Copie un lien contenant cette cadence.",
@@ -2349,6 +2463,10 @@ const clockMessages = {
     "tapAgainReset": "Nochmal tippen",
     "resetDone": "Uhr zurückgesetzt",
     "flipLabel": "Obere Anzeige um 180° drehen",
+    "swapLabel": "Weiß und Schwarz tauschen",
+    "swappedToast": "Seiten getauscht",
+    "adjustMinus": "10 Sekunden abziehen",
+    "adjustPlus": "10 Sekunden hinzufügen",
     "soundToggleLabel": "Klickton",
     "sharePreset": "Bedenkzeit teilen",
     "shareHint": "Kopiert einen Link mit dieser Einstellung.",
@@ -2416,6 +2534,10 @@ const clockMessages = {
     "tapAgainReset": "Tocca di nuovo per azzerare",
     "resetDone": "Orologio azzerato",
     "flipLabel": "Ruota in alto di 180°",
+    "swapLabel": "Scambia Bianco e Nero",
+    "swappedToast": "Lati scambiati",
+    "adjustMinus": "Togli 10 secondi",
+    "adjustPlus": "Aggiungi 10 secondi",
     "soundToggleLabel": "Suono",
     "sharePreset": "Condividi cadenza",
     "shareHint": "Copia un link con questa cadenza.",
@@ -2483,6 +2605,10 @@ const clockMessages = {
     "tapAgainReset": "Нажмите ещё раз",
     "resetDone": "Часы сброшены",
     "flipLabel": "Перевернуть верх на 180°",
+    "swapLabel": "Поменять белых и чёрных",
+    "swappedToast": "Стороны поменялись",
+    "adjustMinus": "Убавить 10 секунд",
+    "adjustPlus": "Добавить 10 секунд",
     "soundToggleLabel": "Звук",
     "sharePreset": "Поделиться контролем",
     "shareHint": "Копирует ссылку с текущей настройкой.",
@@ -2550,6 +2676,10 @@ const clockMessages = {
     "tapAgainReset": "Sıfırlamak için tekrar dokun",
     "resetDone": "Saat sıfırlandı",
     "flipLabel": "Üst ekranı 180° çevir",
+    "swapLabel": "Beyaz ve Siyahı değiştir",
+    "swappedToast": "Taraflar değiştirildi",
+    "adjustMinus": "10 saniye çıkar",
+    "adjustPlus": "10 saniye ekle",
     "soundToggleLabel": "Ses",
     "sharePreset": "Süre ayarını paylaş",
     "shareHint": "Bu ayarın bağlantısını kopyalar.",
@@ -2617,6 +2747,10 @@ const clockMessages = {
     "tapAgainReset": "اضغط مرة أخرى",
     "resetDone": "تمت إعادة ضبط الساعة",
     "flipLabel": "قلب العرض العلوي 180°",
+    "swapLabel": "تبديل الأبيض والأسود",
+    "swappedToast": "تم تبديل الجانبين",
+    "adjustMinus": "إنقاص 10 ثوانٍ",
+    "adjustPlus": "إضافة 10 ثوانٍ",
     "soundToggleLabel": "الصوت",
     "sharePreset": "مشاركة ضبط الوقت",
     "shareHint": "ينسخ رابطًا يحتوي على إعداد الوقت الحالي.",
@@ -2684,6 +2818,10 @@ const clockMessages = {
     "tapAgainReset": "दोबारा दबाएँ",
     "resetDone": "घड़ी रीसेट हो गई",
     "flipLabel": "ऊपरी घड़ी 180° पलटें",
+    "swapLabel": "सफ़ेद और काला बदलें",
+    "swappedToast": "पक्ष बदल दिए गए",
+    "adjustMinus": "10 सेकंड घटाएँ",
+    "adjustPlus": "10 सेकंड जोड़ें",
     "soundToggleLabel": "ध्वनि",
     "sharePreset": "समय सेटिंग साझा करें",
     "shareHint": "मौजूदा समय सेटिंग का लिंक कॉपी करता है।",
@@ -2751,6 +2889,10 @@ const clockMessages = {
     "tapAgainReset": "আবার চাপুন",
     "resetDone": "ঘড়ি রিসেট হয়েছে",
     "flipLabel": "উপরের ঘড়ি ১৮০° ঘোরান",
+    "swapLabel": "সাদা ও কালো অদলবদল করুন",
+    "swappedToast": "পাশ অদলবদল হয়েছে",
+    "adjustMinus": "১০ সেকেন্ড কমান",
+    "adjustPlus": "১০ সেকেন্ড যোগ করুন",
     "soundToggleLabel": "শব্দ",
     "sharePreset": "সময় সেটিং শেয়ার করুন",
     "shareHint": "বর্তমান সময় সেটিংয়ের লিংক কপি করে।",
@@ -2818,6 +2960,10 @@ const clockMessages = {
     "tapAgainReset": "Ketuk lagi untuk reset",
     "resetDone": "Jam direset",
     "flipLabel": "Putar atas 180°",
+    "swapLabel": "Tukar Putih & Hitam",
+    "swappedToast": "Sisi ditukar",
+    "adjustMinus": "Kurangi 10 detik",
+    "adjustPlus": "Tambah 10 detik",
     "soundToggleLabel": "Suara",
     "sharePreset": "Bagikan kontrol waktu",
     "shareHint": "Menyalin tautan dengan pengaturan waktu saat ini.",
@@ -2885,6 +3031,10 @@ const clockMessages = {
     "tapAgainReset": "Chạm lần nữa để đặt lại",
     "resetDone": "Đã đặt lại đồng hồ",
     "flipLabel": "Xoay mặt trên 180°",
+    "swapLabel": "Đổi bên Trắng và Đen",
+    "swappedToast": "Đã đổi bên",
+    "adjustMinus": "Giảm 10 giây",
+    "adjustPlus": "Thêm 10 giây",
     "soundToggleLabel": "Âm thanh",
     "sharePreset": "Chia sẻ thiết lập thời gian",
     "shareHint": "Sao chép liên kết kèm cài đặt hiện tại.",
@@ -2952,6 +3102,10 @@ const clockMessages = {
     "tapAgainReset": "แตะอีกครั้งเพื่อรีเซ็ต",
     "resetDone": "รีเซ็ตนาฬิกาแล้ว",
     "flipLabel": "กลับด้านบน 180°",
+    "swapLabel": "สลับฝั่งขาวและดำ",
+    "swappedToast": "สลับฝั่งแล้ว",
+    "adjustMinus": "ลด 10 วินาที",
+    "adjustPlus": "เพิ่ม 10 วินาที",
     "soundToggleLabel": "เสียง",
     "sharePreset": "แชร์ตั้งค่าเวลา",
     "shareHint": "คัดลอกลิงก์พร้อมตั้งค่าเวลาปัจจุบัน",
@@ -3250,6 +3404,13 @@ function clampInt(value, min, max, fallback) {
   return Math.max(min, Math.min(max, Math.round(n)));
 }
 
+function parseStrictInt(raw) {
+  const str = String(raw ?? '').trim();
+  if (str === '') return NaN;
+  const n = Number(str);
+  return Number.isInteger(n) ? n : NaN;
+}
+
 function normalizeConfig(raw) {
   if (!raw || typeof raw !== 'object') return cloneConfig(DEFAULT_CONFIG);
   const mode = raw.mode === 'byoyomi' ? 'byoyomi' : 'fischer';
@@ -3303,7 +3464,8 @@ function loadPreferences() {
     tone: 'mechanical',
     wakeLock: true,
     showTenths: true,
-    facing: defaultFacing()
+    facing: defaultFacing(),
+    swapped: false
   };
   const raw = safeGetStorage(STATE_KEY);
   if (!raw) return defaults;
@@ -3317,7 +3479,8 @@ function loadPreferences() {
       tone: parsed.tone === 'wood' ? 'wood' : 'mechanical',
       wakeLock: typeof parsed.wakeLock === 'boolean' ? parsed.wakeLock : true,
       showTenths: typeof parsed.showTenths === 'boolean' ? parsed.showTenths : true,
-      facing: parsed.facing === 'same' ? 'same' : parsed.facing === 'opposite' ? 'opposite' : defaultFacing()
+      facing: parsed.facing === 'same' ? 'same' : parsed.facing === 'opposite' ? 'opposite' : defaultFacing(),
+      swapped: typeof parsed.swapped === 'boolean' ? parsed.swapped : false
     };
   } catch {
     return defaults;
@@ -3367,16 +3530,26 @@ const prefs = loadPreferences();
 const hashConfig = parseHashConfig();
 const activeConfig = hashConfig ? normalizeConfig(hashConfig) : cloneConfig(prefs.config);
 
+function sideColor(sideIdx) {
+  return (sideIdx === 0) !== prefs.swapped ? 'white' : 'black';
+}
+
+function firstSide() {
+  const firstColor = activeConfig.mode === 'byoyomi' ? 'black' : 'white';
+  return sideColor(0) === firstColor ? 0 : 1;
+}
+
 const clockState = {
   phase: 'idle', // 'idle' | 'running' | 'paused' | 'flagged'
-  activeSide: 0, // 0 = White (bottom), 1 = Black (top)
+  activeSide: firstSide(), // 0 = bottom, 1 = top
   flaggedSide: -1,
   lastTickAt: 0,
   sides: [createSideState(activeConfig, 0), createSideState(activeConfig, 1)]
 };
 
-function createSideState(cfg, side) {
-  const mainMs = cfg.mainMs[side];
+function createSideState(cfg, sideIdx) {
+  const colorIdx = sideColor(sideIdx) === 'white' ? 0 : 1;
+  const mainMs = cfg.mainMs[colorIdx];
   const inByoyomi = cfg.mode === 'byoyomi' && mainMs === 0;
   return {
     mainMs,
@@ -3400,7 +3573,8 @@ function savePreferences() {
     tone: prefs.tone,
     wakeLock: prefs.wakeLock,
     showTenths: prefs.showTenths,
-    facing: prefs.facing
+    facing: prefs.facing,
+    swapped: prefs.swapped
   }));
 }
 
@@ -3448,14 +3622,16 @@ function translate() {
   el('help').setAttribute('aria-label', t.help);
   el('close').setAttribute('aria-label', t.close);
   el('presetClose').setAttribute('aria-label', t.close);
-  el('flipBtn').setAttribute('aria-label', t.flipLabel);
-  el('flipBtn').title = t.flipLabel;
+  el('swapBtn').setAttribute('aria-label', t.swapLabel);
+  el('swapBtn').title = t.swapLabel;
   el('soundBtn').setAttribute('aria-label', t.soundToggleLabel);
   el('soundBtn').title = t.soundToggleLabel;
   el('presetBtn').setAttribute('aria-label', t.timeControl);
   el('resetBtn').setAttribute('aria-label', t.reset);
-  el('padBottom').setAttribute('aria-label', t.white + ' ' + t.clockAria);
-  el('padTop').setAttribute('aria-label', t.black + ' ' + t.clockAria);
+  el('topMinusBtn').setAttribute('aria-label', t.adjustMinus);
+  el('topPlusBtn').setAttribute('aria-label', t.adjustPlus);
+  el('bottomMinusBtn').setAttribute('aria-label', t.adjustMinus);
+  el('bottomPlusBtn').setAttribute('aria-label', t.adjustPlus);
 
   for (const node of document.querySelectorAll('[data-text]')) {
     const key = node.dataset.text;
@@ -3560,14 +3736,22 @@ function buildDeepLinkUrl() {
   return url.href;
 }
 
-// Toast feedback (non-shifting)
+// Top Layer Toast feedback (R098, non-shifting)
 let toastTimer = null;
 function showToast(text) {
   const node = el('toast');
   node.textContent = text;
+  if (typeof node.showPopover === 'function') {
+    try { if (!node.matches(':popover-open')) node.showPopover(); } catch {}
+  }
   node.classList.add('is-open');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.classList.remove('is-open'), 1800);
+  toastTimer = setTimeout(() => {
+    node.classList.remove('is-open');
+    if (typeof node.hidePopover === 'function') {
+      try { if (node.matches(':popover-open')) node.hidePopover(); } catch {}
+    }
+  }, 1800);
 }
 
 // Increment flash indicator
@@ -3674,8 +3858,9 @@ function advanceClock(now) {
     return;
   }
 
-  // Japanese Go Byo-yomi
+  // Japanese Go Byo-yomi (coalesce audio if a single dt jumps across multiple periods)
   let rem = dt;
+  let crossedPeriod = false;
   if (!side.inByoyomi) {
     if (side.mainMs > rem) {
       side.mainMs -= rem;
@@ -3686,18 +3871,17 @@ function advanceClock(now) {
     side.inByoyomi = true;
     side.periodMs = activeConfig.periodMs;
     side.lastWarnSec = -1;
-    if (prefs.sound && typeof ClockAudio !== 'undefined') ClockAudio.playPeriodTone();
+    crossedPeriod = true;
   }
 
+  let countdownBeep = 0; // 0 = none, 1 = normal, 2 = final second
   while (rem >= 0 && side.inByoyomi && clockState.phase === 'running') {
     if (side.periodMs > rem) {
       side.periodMs -= rem;
       const secLeft = Math.ceil(side.periodMs / 1000);
       if (secLeft <= 5 && secLeft >= 1 && secLeft !== side.lastWarnSec) {
         side.lastWarnSec = secLeft;
-        if (prefs.sound && typeof ClockAudio !== 'undefined') {
-          ClockAudio.playCountdownTick(secLeft === 1);
-        }
+        countdownBeep = secLeft === 1 ? 2 : 1;
       }
       break;
     }
@@ -3706,13 +3890,18 @@ function advanceClock(now) {
       side.periodsLeft -= 1;
       side.periodMs = activeConfig.periodMs;
       side.lastWarnSec = -1;
-      if (prefs.sound && typeof ClockAudio !== 'undefined') ClockAudio.playPeriodTone();
+      crossedPeriod = true;
     } else {
       side.periodsLeft = 0;
       side.periodMs = 0;
       triggerFlag(clockState.activeSide);
-      break;
+      return;
     }
+  }
+
+  if (prefs.sound && typeof ClockAudio !== 'undefined') {
+    if (crossedPeriod) ClockAudio.playPeriodTone();
+    else if (countdownBeep) ClockAudio.playCountdownTick(countdownBeep === 2);
   }
 }
 
@@ -3782,7 +3971,7 @@ function togglePlayPause() {
   }
 
   if (clockState.phase === 'idle') {
-    clockState.activeSide = 0; // White moves first by standard convention
+    clockState.activeSide = firstSide();
   }
   clockState.phase = 'running';
   clockState.lastTickAt = performance.now();
@@ -3794,22 +3983,49 @@ function togglePlayPause() {
 
 function isDirty() {
   if (clockState.phase !== 'idle') return true;
+  const init0 = activeConfig.mainMs[sideColor(0) === 'white' ? 0 : 1];
+  const init1 = activeConfig.mainMs[sideColor(1) === 'white' ? 0 : 1];
   return clockState.sides[0].moves > 0 || clockState.sides[1].moves > 0 ||
-    clockState.sides[0].mainMs !== activeConfig.mainMs[0] ||
-    clockState.sides[1].mainMs !== activeConfig.mainMs[1];
+    clockState.sides[0].mainMs !== init0 ||
+    clockState.sides[1].mainMs !== init1;
 }
 
 function resetClock(notify = true) {
   stopLoop();
   disarmReset();
   clockState.phase = 'idle';
-  clockState.activeSide = 0;
+  clockState.activeSide = firstSide();
   clockState.flaggedSide = -1;
   clockState.lastTickAt = 0;
   clockState.sides = [createSideState(activeConfig, 0), createSideState(activeConfig, 1)];
   syncWakeLock();
   renderAll();
   if (notify) showToast(tr('resetDone'));
+}
+
+function swapSides() {
+  if (clockState.phase !== 'idle') return;
+  disarmReset();
+  prefs.swapped = !prefs.swapped;
+  savePreferences();
+  clockState.activeSide = firstSide();
+  clockState.sides = [createSideState(activeConfig, 0), createSideState(activeConfig, 1)];
+  renderAll();
+  showToast(tr('swappedToast'));
+}
+
+function adjustSideTime(sideIdx, deltaMs) {
+  if (clockState.phase !== 'paused') return;
+  const s = clockState.sides[sideIdx];
+  if (activeConfig.mode === 'byoyomi' && s.inByoyomi) {
+    const cap = Math.max(activeConfig.periodMs, 120000);
+    s.periodMs = Math.max(1000, Math.min(cap, s.periodMs + deltaMs));
+  } else {
+    s.mainMs = Math.max(1000, Math.min(10800000, s.mainMs + deltaMs));
+  }
+  s.lastWarnSec = -1;
+  triggerFlash(sideIdx, deltaMs > 0 ? '+10s' : '−10s');
+  renderClocks();
 }
 
 // Mistouch-proof Reset (hold 650ms with ring progress OR tap twice within 3.5s)
@@ -3849,6 +4065,7 @@ function armReset() {
   resetArmed = true;
   el('resetBtn').classList.add('is-armed');
   el('resetHint').textContent = tr('tapAgainReset');
+  showToast(tr('tapAgainReset'));
   setRingProgress(1);
   clearTimeout(resetArmTimer);
   resetArmTimer = setTimeout(disarmReset, RESET_ARM_MS);
@@ -3903,14 +4120,15 @@ function wirePaddle(button, sideIdx) {
 wirePaddle(el('padBottom'), 0);
 wirePaddle(el('padTop'), 1);
 
+el('topMinusBtn').addEventListener('click', () => adjustSideTime(1, -10000));
+el('topPlusBtn').addEventListener('click', () => adjustSideTime(1, 10000));
+el('bottomMinusBtn').addEventListener('click', () => adjustSideTime(0, -10000));
+el('bottomPlusBtn').addEventListener('click', () => adjustSideTime(0, 10000));
+
 // Center bridge buttons
 el('playBtn').addEventListener('click', togglePlayPause);
 
-el('flipBtn').addEventListener('click', () => {
-  prefs.facing = prefs.facing === 'opposite' ? 'same' : 'opposite';
-  savePreferences();
-  renderAll();
-});
+el('swapBtn').addEventListener('click', swapSides);
 
 el('soundBtn').addEventListener('click', () => {
   prefs.sound = !prefs.sound;
@@ -3928,6 +4146,9 @@ function applyConfig(cfg) {
   Object.assign(activeConfig, cloneConfig(normalized));
   prefs.config = cloneConfig(normalized);
   savePreferences();
+  if (location.protocol !== 'file:' && location.hash) {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   resetClock(false);
   if (presetDialog.open) presetDialog.close();
 }
@@ -3996,26 +4217,44 @@ el('presetBtn').addEventListener('click', () => {
 
 el('applyCustomBtn').addEventListener('click', () => {
   const mode = el('customMode').value === 'byoyomi' ? 'byoyomi' : 'fischer';
-  const min0 = clampInt(el('customMin').value, 0, 180, 0);
-  const sec0 = clampInt(el('customSec').value, 0, 59, 0);
+  const min0 = parseStrictInt(el('customMin').value);
+  const sec0 = parseStrictInt(el('customSec').value);
+  const errNode = el('customError');
+  const fail = () => {
+    errNode.textContent = tr('invalidTime');
+    errNode.hidden = false;
+  };
+  if (Number.isNaN(min0) || Number.isNaN(sec0) || min0 < 0 || min0 > 180 || sec0 < 0 || sec0 > 59) {
+    return fail();
+  }
   const main0 = (min0 * 60 + sec0) * 1000;
   const asym = el('customAsym').checked;
-  const main1 = asym
-    ? (clampInt(el('customBlackMin').value, 0, 180, min0) * 60 + clampInt(el('customBlackSec').value, 0, 59, sec0)) * 1000
-    : main0;
-  const errNode = el('customError');
-  if (mode === 'fischer' && (main0 <= 0 || main1 <= 0)) {
-    errNode.textContent = tr('invalidTime');
-    errNode.hidden = false;
-    return;
+  let main1 = main0;
+  if (asym) {
+    const bMin = parseStrictInt(el('customBlackMin').value);
+    const bSec = parseStrictInt(el('customBlackSec').value);
+    if (Number.isNaN(bMin) || Number.isNaN(bSec) || bMin < 0 || bMin > 180 || bSec < 0 || bSec > 59) {
+      return fail();
+    }
+    main1 = (bMin * 60 + bSec) * 1000;
   }
-  const incMs = mode === 'fischer' ? clampInt(el('customInc').value, 0, 120, 0) * 1000 : 0;
-  const periods = mode === 'byoyomi' ? clampInt(el('customPeriods').value, 1, 10, 3) : 0;
-  const periodMs = mode === 'byoyomi' ? clampInt(el('customPeriodSec').value, 5, 120, 30) * 1000 : 0;
-  if (mode === 'byoyomi' && (periods < 1 || periodMs < 5000)) {
-    errNode.textContent = tr('invalidTime');
-    errNode.hidden = false;
-    return;
+  let incMs = 0;
+  let periods = 0;
+  let periodMs = 0;
+  if (mode === 'fischer') {
+    const inc = parseStrictInt(el('customInc').value);
+    if (main0 <= 0 || main1 <= 0 || Number.isNaN(inc) || inc < 0 || inc > 120) {
+      return fail();
+    }
+    incMs = inc * 1000;
+  } else {
+    const pCount = parseStrictInt(el('customPeriods').value);
+    const pSec = parseStrictInt(el('customPeriodSec').value);
+    if (Number.isNaN(pCount) || Number.isNaN(pSec) || pCount < 1 || pCount > 10 || pSec < 5 || pSec > 120) {
+      return fail();
+    }
+    periods = pCount;
+    periodMs = pSec * 1000;
   }
   errNode.hidden = true;
   applyConfig({ mode, mainMs: [main0, main1], incMs, periods, periodMs });
@@ -4027,6 +4266,7 @@ el('help').addEventListener('click', () => {
   el('toneSelect').value = prefs.tone;
   el('wakeLockToggle').checked = prefs.wakeLock;
   el('tenthsToggle').checked = prefs.showTenths;
+  el('flipToggle').checked = prefs.facing === 'opposite';
   updateWakeStatus();
   helpDialog.showModal();
 });
@@ -4057,6 +4297,12 @@ el('tenthsToggle').addEventListener('change', () => {
   prefs.showTenths = el('tenthsToggle').checked;
   savePreferences();
   renderClocks();
+});
+
+el('flipToggle').addEventListener('change', () => {
+  prefs.facing = el('flipToggle').checked ? 'opposite' : 'same';
+  savePreferences();
+  renderAll();
 });
 
 el('shareBtn').addEventListener('click', async () => {
@@ -4108,7 +4354,7 @@ document.addEventListener('keydown', event => {
     // Allow focused buttons to handle their own Enter/Space natively.
     if (tag === 'BUTTON' && event.target.id !== 'padTop' && event.target.id !== 'padBottom') return;
     event.preventDefault();
-    if (clockState.phase === 'idle') pressPaddle(1); // starts White (side 0)
+    if (clockState.phase === 'idle') pressPaddle(firstSide() === 0 ? 1 : 0);
     else if (clockState.phase === 'running') pressPaddle(clockState.activeSide);
     else if (clockState.phase === 'paused') togglePlayPause();
     return;
@@ -4128,6 +4374,7 @@ document.addEventListener('keydown', event => {
 function renderSide(sideIdx) {
   const isTop = sideIdx === 1;
   const pad = el(isTop ? 'padTop' : 'padBottom');
+  const labelEl = el(isTop ? 'labelTop' : 'labelBottom');
   const timeEl = el(isTop ? 'timeTop' : 'timeBottom');
   const mainSpan = timeEl.querySelector('.time-main');
   const tenthsSpan = timeEl.querySelector('.time-tenths');
@@ -4135,6 +4382,11 @@ function renderSide(sideIdx) {
   const ruleEl = el(isTop ? 'ruleTop' : 'ruleBottom');
   const stateEl = el(isTop ? 'stateTop' : 'stateBottom');
   const s = clockState.sides[sideIdx];
+  const color = sideColor(sideIdx);
+
+  pad.dataset.color = color;
+  labelEl.textContent = tr(color);
+  pad.setAttribute('aria-label', tr(color) + ' ' + tr('clockAria'));
 
   const isActive = (clockState.phase === 'running' || clockState.phase === 'paused') && clockState.activeSide === sideIdx;
   const isFlagged = clockState.phase === 'flagged' && clockState.flaggedSide === sideIdx;
@@ -4170,7 +4422,6 @@ function renderSide(sideIdx) {
   else if (clockState.phase === 'idle') stateEl.textContent = tr('stateReady');
   else if (clockState.phase === 'paused' && isActive) stateEl.textContent = tr('statePaused');
   else if (s.inByoyomi && isActive) stateEl.textContent = tr('stateByoyomi');
-  else if (isActive) stateEl.textContent = tr('stateRunning');
   else stateEl.textContent = '';
 }
 
@@ -4185,7 +4436,8 @@ function renderAll() {
   stage.dataset.phase = clockState.phase;
 
   el('presetLabel').textContent = formatConfigBadge(activeConfig);
-  el('flipBtn').setAttribute('aria-pressed', prefs.facing === 'opposite' ? 'true' : 'false');
+  el('swapBtn').setAttribute('aria-pressed', prefs.swapped ? 'true' : 'false');
+  el('swapBtn').disabled = clockState.phase !== 'idle';
   el('soundBtn').setAttribute('aria-pressed', prefs.sound ? 'true' : 'false');
   el('playBtn').setAttribute('aria-label', clockState.phase === 'running' ? tr('pause') : tr('start'));
   el('playBtn').disabled = clockState.phase === 'flagged';

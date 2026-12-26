@@ -8,7 +8,7 @@
 - 使用者一次性完整授權：設計規格拍板、實作、自動化驗收、`offline.html`、`git` 建倉提交、`gh` 建立公開儲存庫 `peterkuo/chess-clock` 與啟用 GitHub Pages（`v001 · Beta`）、公開目錄投遞箱排隊、收尾與釋鎖。
 - **R053 分享歸類**：純個人即時桌面工具 → 「分享目前時間設定」按鈕收進「？」說明頁頂端，守住主畫面 80/20 極簡。
 - **R020 無聲音訊禁令**：僅在按壓、讀秒倒數、換段、超時時合成一次性 Web Audio 聲響，嚴禁無聲常駐音訊防休眠；防休眠僅使用 `navigator.wakeLock`。
-- **Beta 標記**：`version.js` 嚴格保持 `const RELEASE = 'v001';`，頁首 UI 顯示 `v001 · Beta by TaiOne`（不可點擊純文字）。
+- **Beta 標記**：`version.js` 嚴格保持 `const RELEASE = 'v002';`，頁首 UI 顯示 `v002 · Beta by TaiOne`（不可點擊純文字）。
 
 ## 檔案分工、資料保存、版本與快取機制
 - 核心檔案：`index.html`、`style.css`、`audio.js`（Web Audio 合成器）、`app.js`（無漂移計時核心／預設與自訂時間／防誤觸重置／Wake Lock／Deep Link／錯誤逃生）、`locales.js`（18 語系完整翻譯）、`version.js`、`site.js`、`download.js`、`versions.js`、`sw.js`、`manifest.webmanifest`、`sitemap.xml`。
@@ -58,10 +58,19 @@ node tools/preview.mjs
 - 正式網址：`https://peterkuo.github.io/chess-clock/`
 - 瀏覽統計：GoatCounter `https://taione.goatcounter.com/count`，限定正式站 `/chess-clock/`，排除參數與片段。
 
+## v002 修繕摘要（2026-12-26，依 `docs/REVIEW.md`）
+- **黑白互換與先手對齊**：中橋改置「互換黑白（`#swapBtn`）」按鈕（開局 `idle` 可一鍵互換上下／左右黑白歸屬與不對稱時間，並於 `prefs.swapped` 持久化）；黑／白按鍵補上可辨識底色階差（`--surface-black` vs `--surface-white`）；`#playBtn` 與 `Space`/`Enter` 依賽制自動對齊先手（西洋棋／象棋白先、圍棋讀秒黑先）；低頻「上方倒轉 180°」移入 `?` 偏好設定（`#flipToggle`）。
+- **暫停單邊 `±10s` 微調**：於 `paused` 狀態在兩側鐘面底緣左右浮現 `−10s` / `+10s` 按鈕（44px 熱區、支援 180° 倒轉閱讀、平時完全隱藏不佔位）。
+- **修復三大邊界漏洞**：`#applyCustomBtn` 改以嚴格整數驗證（`parseStrictInt`）先檢核範圍再套用，修正死碼驗證與靜默改值；`applyConfig` 切換規則後自動清除過期 `location.hash`；`advanceClock` 合併單幀多段讀秒跳轉音效避免重疊。
+- **版面收斂與 R098 Top Layer Toast**：下修 `--top-gap`（`14px` / `clamp(12px, 2svh, 24px)`）釋放首屏與拍擊區高度；桌機中橋由 `82px` 放寬至 `104px` 並允許 `#presetLabel` 換行防截字；移除走鐘中冗餘 `.pad-state` 文字；`#toast` 升級為 `popover="manual"` Top Layer 提示並承接雙擊重置提示避免遮擋上方按鍵。
+- **18 語系同步**：補齊 `swapLabel`、`swappedToast`、`adjustMinus`、`adjustPlus` 全 18 語系翻譯，並重建 `offline.html`（`v002`）。
+
 ## 已測項目與結果、實機待測項目
-- `node --test tools/verify.mjs`：**19/19 PASS**（含 18 語系、離線單檔、SW 快取隔離、GoatCounter 隱私隔離、歷史封存檢驗、孤兒控件、目錄名稱）。
-- `node ../webapp-kit/tools/stability-lint.mjs chess-clock`：**0 error(s), 0 warn(s)**。
-- `node ../webapp-kit/tools/stability-smoke.mjs chess-clock`：**5/5 gates PASS**。
+- `v002` 自動化驗收（2026-12-26）：
+  - `node tools/prepare-preview.mjs`：`Preview v002`（同步更新 `version.js` 與 `offline.html`）。
+  - `node --test tools/verify.mjs`：**19/19 PASS**（含 18 語系完整性、離線單檔、SW 快取隔離、GoatCounter 隱私隔離、歷史封存檢驗、孤兒控件、目錄名稱）。
+  - `node ../webapp-kit/tools/stability-lint.mjs chess-clock`：**0 error(s), 0 warn(s)**。
+  - `node ../webapp-kit/tools/stability-smoke.mjs chess-clock`：**5/5 gates PASS**（含無頭瀏覽器互動、溢位、RTL、損毀儲存容錯、`file://` 離線單檔）。
 - 無頭 Edge CDP E2E 實測：**PASS**（初始 `v001 · Beta by TaiOne`、`3+2`、語言欄寬 `163px`、費雪 `+2s` 換手與步數、暫停不漂移、兩段式防誤觸重置、圍棋讀秒 `0m1s+2×5s` 自動進入、20s→19.7s 框體零抖動、桌面 `1280×800` 與手機直橫向 `390×844`／`844×390` `ar` RTL 零溢位、R034 粗體 15 處、R053 分享鍵、R042 連結、`file://` 離線單檔可用、0 `console.error` / 0 `pageerror` / 0 HTTP≥400）。
 - 視覺截圖檢視：桌機 `1280×800` 預設雙側正向並排、手機 `390×844` 預設上方 `180°` 倒轉面對面，對比清晰、留白克制。
 - **實機待測**：iOS Safari 靜音開關與 Web Audio 實際手感、iPhone 動態島頂端安全留白實機確認、Android Chrome 安裝圖示與 Wake Lock 實機長時間續航。

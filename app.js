@@ -64,6 +64,13 @@ function clampInt(value, min, max, fallback) {
   return Math.max(min, Math.min(max, Math.round(n)));
 }
 
+function parseStrictInt(raw) {
+  const str = String(raw ?? '').trim();
+  if (str === '') return NaN;
+  const n = Number(str);
+  return Number.isInteger(n) ? n : NaN;
+}
+
 function normalizeConfig(raw) {
   if (!raw || typeof raw !== 'object') return cloneConfig(DEFAULT_CONFIG);
   const mode = raw.mode === 'byoyomi' ? 'byoyomi' : 'fischer';
@@ -117,7 +124,8 @@ function loadPreferences() {
     tone: 'mechanical',
     wakeLock: true,
     showTenths: true,
-    facing: defaultFacing()
+    facing: defaultFacing(),
+    swapped: false
   };
   const raw = safeGetStorage(STATE_KEY);
   if (!raw) return defaults;
@@ -131,7 +139,8 @@ function loadPreferences() {
       tone: parsed.tone === 'wood' ? 'wood' : 'mechanical',
       wakeLock: typeof parsed.wakeLock === 'boolean' ? parsed.wakeLock : true,
       showTenths: typeof parsed.showTenths === 'boolean' ? parsed.showTenths : true,
-      facing: parsed.facing === 'same' ? 'same' : parsed.facing === 'opposite' ? 'opposite' : defaultFacing()
+      facing: parsed.facing === 'same' ? 'same' : parsed.facing === 'opposite' ? 'opposite' : defaultFacing(),
+      swapped: typeof parsed.swapped === 'boolean' ? parsed.swapped : false
     };
   } catch {
     return defaults;
@@ -181,16 +190,26 @@ const prefs = loadPreferences();
 const hashConfig = parseHashConfig();
 const activeConfig = hashConfig ? normalizeConfig(hashConfig) : cloneConfig(prefs.config);
 
+function sideColor(sideIdx) {
+  return (sideIdx === 0) !== prefs.swapped ? 'white' : 'black';
+}
+
+function firstSide() {
+  const firstColor = activeConfig.mode === 'byoyomi' ? 'black' : 'white';
+  return sideColor(0) === firstColor ? 0 : 1;
+}
+
 const clockState = {
   phase: 'idle', // 'idle' | 'running' | 'paused' | 'flagged'
-  activeSide: 0, // 0 = White (bottom), 1 = Black (top)
+  activeSide: firstSide(), // 0 = bottom, 1 = top
   flaggedSide: -1,
   lastTickAt: 0,
   sides: [createSideState(activeConfig, 0), createSideState(activeConfig, 1)]
 };
 
-function createSideState(cfg, side) {
-  const mainMs = cfg.mainMs[side];
+function createSideState(cfg, sideIdx) {
+  const colorIdx = sideColor(sideIdx) === 'white' ? 0 : 1;
+  const mainMs = cfg.mainMs[colorIdx];
   const inByoyomi = cfg.mode === 'byoyomi' && mainMs === 0;
   return {
     mainMs,
@@ -214,7 +233,8 @@ function savePreferences() {
     tone: prefs.tone,
     wakeLock: prefs.wakeLock,
     showTenths: prefs.showTenths,
-    facing: prefs.facing
+    facing: prefs.facing,
+    swapped: prefs.swapped
   }));
 }
 
@@ -262,14 +282,16 @@ function translate() {
   el('help').setAttribute('aria-label', t.help);
   el('close').setAttribute('aria-label', t.close);
   el('presetClose').setAttribute('aria-label', t.close);
-  el('flipBtn').setAttribute('aria-label', t.flipLabel);
-  el('flipBtn').title = t.flipLabel;
+  el('swapBtn').setAttribute('aria-label', t.swapLabel);
+  el('swapBtn').title = t.swapLabel;
   el('soundBtn').setAttribute('aria-label', t.soundToggleLabel);
   el('soundBtn').title = t.soundToggleLabel;
   el('presetBtn').setAttribute('aria-label', t.timeControl);
   el('resetBtn').setAttribute('aria-label', t.reset);
-  el('padBottom').setAttribute('aria-label', t.white + ' ' + t.clockAria);
-  el('padTop').setAttribute('aria-label', t.black + ' ' + t.clockAria);
+  el('topMinusBtn').setAttribute('aria-label', t.adjustMinus);
+  el('topPlusBtn').setAttribute('aria-label', t.adjustPlus);
+  el('bottomMinusBtn').setAttribute('aria-label', t.adjustMinus);
+  el('bottomPlusBtn').setAttribute('aria-label', t.adjustPlus);
 
   for (const node of document.querySelectorAll('[data-text]')) {
     const key = node.dataset.text;
@@ -374,14 +396,22 @@ function buildDeepLinkUrl() {
   return url.href;
 }
 
-// Toast feedback (non-shifting)
+// Top Layer Toast feedback (R098, non-shifting)
 let toastTimer = null;
 function showToast(text) {
   const node = el('toast');
   node.textContent = text;
+  if (typeof node.showPopover === 'function') {
+    try { if (!node.matches(':popover-open')) node.showPopover(); } catch {}
+  }
   node.classList.add('is-open');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.classList.remove('is-open'), 1800);
+  toastTimer = setTimeout(() => {
+    node.classList.remove('is-open');
+    if (typeof node.hidePopover === 'function') {
+      try { if (node.matches(':popover-open')) node.hidePopover(); } catch {}
+    }
+  }, 1800);
 }
 
 // Increment flash indicator
@@ -488,8 +518,9 @@ function advanceClock(now) {
     return;
   }
 
-  // Japanese Go Byo-yomi
+  // Japanese Go Byo-yomi (coalesce audio if a single dt jumps across multiple periods)
   let rem = dt;
+  let crossedPeriod = false;
   if (!side.inByoyomi) {
     if (side.mainMs > rem) {
       side.mainMs -= rem;
@@ -500,18 +531,17 @@ function advanceClock(now) {
     side.inByoyomi = true;
     side.periodMs = activeConfig.periodMs;
     side.lastWarnSec = -1;
-    if (prefs.sound && typeof ClockAudio !== 'undefined') ClockAudio.playPeriodTone();
+    crossedPeriod = true;
   }
 
+  let countdownBeep = 0; // 0 = none, 1 = normal, 2 = final second
   while (rem >= 0 && side.inByoyomi && clockState.phase === 'running') {
     if (side.periodMs > rem) {
       side.periodMs -= rem;
       const secLeft = Math.ceil(side.periodMs / 1000);
       if (secLeft <= 5 && secLeft >= 1 && secLeft !== side.lastWarnSec) {
         side.lastWarnSec = secLeft;
-        if (prefs.sound && typeof ClockAudio !== 'undefined') {
-          ClockAudio.playCountdownTick(secLeft === 1);
-        }
+        countdownBeep = secLeft === 1 ? 2 : 1;
       }
       break;
     }
@@ -520,13 +550,18 @@ function advanceClock(now) {
       side.periodsLeft -= 1;
       side.periodMs = activeConfig.periodMs;
       side.lastWarnSec = -1;
-      if (prefs.sound && typeof ClockAudio !== 'undefined') ClockAudio.playPeriodTone();
+      crossedPeriod = true;
     } else {
       side.periodsLeft = 0;
       side.periodMs = 0;
       triggerFlag(clockState.activeSide);
-      break;
+      return;
     }
+  }
+
+  if (prefs.sound && typeof ClockAudio !== 'undefined') {
+    if (crossedPeriod) ClockAudio.playPeriodTone();
+    else if (countdownBeep) ClockAudio.playCountdownTick(countdownBeep === 2);
   }
 }
 
@@ -596,7 +631,7 @@ function togglePlayPause() {
   }
 
   if (clockState.phase === 'idle') {
-    clockState.activeSide = 0; // White moves first by standard convention
+    clockState.activeSide = firstSide();
   }
   clockState.phase = 'running';
   clockState.lastTickAt = performance.now();
@@ -608,22 +643,49 @@ function togglePlayPause() {
 
 function isDirty() {
   if (clockState.phase !== 'idle') return true;
+  const init0 = activeConfig.mainMs[sideColor(0) === 'white' ? 0 : 1];
+  const init1 = activeConfig.mainMs[sideColor(1) === 'white' ? 0 : 1];
   return clockState.sides[0].moves > 0 || clockState.sides[1].moves > 0 ||
-    clockState.sides[0].mainMs !== activeConfig.mainMs[0] ||
-    clockState.sides[1].mainMs !== activeConfig.mainMs[1];
+    clockState.sides[0].mainMs !== init0 ||
+    clockState.sides[1].mainMs !== init1;
 }
 
 function resetClock(notify = true) {
   stopLoop();
   disarmReset();
   clockState.phase = 'idle';
-  clockState.activeSide = 0;
+  clockState.activeSide = firstSide();
   clockState.flaggedSide = -1;
   clockState.lastTickAt = 0;
   clockState.sides = [createSideState(activeConfig, 0), createSideState(activeConfig, 1)];
   syncWakeLock();
   renderAll();
   if (notify) showToast(tr('resetDone'));
+}
+
+function swapSides() {
+  if (clockState.phase !== 'idle') return;
+  disarmReset();
+  prefs.swapped = !prefs.swapped;
+  savePreferences();
+  clockState.activeSide = firstSide();
+  clockState.sides = [createSideState(activeConfig, 0), createSideState(activeConfig, 1)];
+  renderAll();
+  showToast(tr('swappedToast'));
+}
+
+function adjustSideTime(sideIdx, deltaMs) {
+  if (clockState.phase !== 'paused') return;
+  const s = clockState.sides[sideIdx];
+  if (activeConfig.mode === 'byoyomi' && s.inByoyomi) {
+    const cap = Math.max(activeConfig.periodMs, 120000);
+    s.periodMs = Math.max(1000, Math.min(cap, s.periodMs + deltaMs));
+  } else {
+    s.mainMs = Math.max(1000, Math.min(10800000, s.mainMs + deltaMs));
+  }
+  s.lastWarnSec = -1;
+  triggerFlash(sideIdx, deltaMs > 0 ? '+10s' : '−10s');
+  renderClocks();
 }
 
 // Mistouch-proof Reset (hold 650ms with ring progress OR tap twice within 3.5s)
@@ -663,6 +725,7 @@ function armReset() {
   resetArmed = true;
   el('resetBtn').classList.add('is-armed');
   el('resetHint').textContent = tr('tapAgainReset');
+  showToast(tr('tapAgainReset'));
   setRingProgress(1);
   clearTimeout(resetArmTimer);
   resetArmTimer = setTimeout(disarmReset, RESET_ARM_MS);
@@ -717,14 +780,15 @@ function wirePaddle(button, sideIdx) {
 wirePaddle(el('padBottom'), 0);
 wirePaddle(el('padTop'), 1);
 
+el('topMinusBtn').addEventListener('click', () => adjustSideTime(1, -10000));
+el('topPlusBtn').addEventListener('click', () => adjustSideTime(1, 10000));
+el('bottomMinusBtn').addEventListener('click', () => adjustSideTime(0, -10000));
+el('bottomPlusBtn').addEventListener('click', () => adjustSideTime(0, 10000));
+
 // Center bridge buttons
 el('playBtn').addEventListener('click', togglePlayPause);
 
-el('flipBtn').addEventListener('click', () => {
-  prefs.facing = prefs.facing === 'opposite' ? 'same' : 'opposite';
-  savePreferences();
-  renderAll();
-});
+el('swapBtn').addEventListener('click', swapSides);
 
 el('soundBtn').addEventListener('click', () => {
   prefs.sound = !prefs.sound;
@@ -742,6 +806,9 @@ function applyConfig(cfg) {
   Object.assign(activeConfig, cloneConfig(normalized));
   prefs.config = cloneConfig(normalized);
   savePreferences();
+  if (location.protocol !== 'file:' && location.hash) {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   resetClock(false);
   if (presetDialog.open) presetDialog.close();
 }
@@ -810,26 +877,44 @@ el('presetBtn').addEventListener('click', () => {
 
 el('applyCustomBtn').addEventListener('click', () => {
   const mode = el('customMode').value === 'byoyomi' ? 'byoyomi' : 'fischer';
-  const min0 = clampInt(el('customMin').value, 0, 180, 0);
-  const sec0 = clampInt(el('customSec').value, 0, 59, 0);
+  const min0 = parseStrictInt(el('customMin').value);
+  const sec0 = parseStrictInt(el('customSec').value);
+  const errNode = el('customError');
+  const fail = () => {
+    errNode.textContent = tr('invalidTime');
+    errNode.hidden = false;
+  };
+  if (Number.isNaN(min0) || Number.isNaN(sec0) || min0 < 0 || min0 > 180 || sec0 < 0 || sec0 > 59) {
+    return fail();
+  }
   const main0 = (min0 * 60 + sec0) * 1000;
   const asym = el('customAsym').checked;
-  const main1 = asym
-    ? (clampInt(el('customBlackMin').value, 0, 180, min0) * 60 + clampInt(el('customBlackSec').value, 0, 59, sec0)) * 1000
-    : main0;
-  const errNode = el('customError');
-  if (mode === 'fischer' && (main0 <= 0 || main1 <= 0)) {
-    errNode.textContent = tr('invalidTime');
-    errNode.hidden = false;
-    return;
+  let main1 = main0;
+  if (asym) {
+    const bMin = parseStrictInt(el('customBlackMin').value);
+    const bSec = parseStrictInt(el('customBlackSec').value);
+    if (Number.isNaN(bMin) || Number.isNaN(bSec) || bMin < 0 || bMin > 180 || bSec < 0 || bSec > 59) {
+      return fail();
+    }
+    main1 = (bMin * 60 + bSec) * 1000;
   }
-  const incMs = mode === 'fischer' ? clampInt(el('customInc').value, 0, 120, 0) * 1000 : 0;
-  const periods = mode === 'byoyomi' ? clampInt(el('customPeriods').value, 1, 10, 3) : 0;
-  const periodMs = mode === 'byoyomi' ? clampInt(el('customPeriodSec').value, 5, 120, 30) * 1000 : 0;
-  if (mode === 'byoyomi' && (periods < 1 || periodMs < 5000)) {
-    errNode.textContent = tr('invalidTime');
-    errNode.hidden = false;
-    return;
+  let incMs = 0;
+  let periods = 0;
+  let periodMs = 0;
+  if (mode === 'fischer') {
+    const inc = parseStrictInt(el('customInc').value);
+    if (main0 <= 0 || main1 <= 0 || Number.isNaN(inc) || inc < 0 || inc > 120) {
+      return fail();
+    }
+    incMs = inc * 1000;
+  } else {
+    const pCount = parseStrictInt(el('customPeriods').value);
+    const pSec = parseStrictInt(el('customPeriodSec').value);
+    if (Number.isNaN(pCount) || Number.isNaN(pSec) || pCount < 1 || pCount > 10 || pSec < 5 || pSec > 120) {
+      return fail();
+    }
+    periods = pCount;
+    periodMs = pSec * 1000;
   }
   errNode.hidden = true;
   applyConfig({ mode, mainMs: [main0, main1], incMs, periods, periodMs });
@@ -841,6 +926,7 @@ el('help').addEventListener('click', () => {
   el('toneSelect').value = prefs.tone;
   el('wakeLockToggle').checked = prefs.wakeLock;
   el('tenthsToggle').checked = prefs.showTenths;
+  el('flipToggle').checked = prefs.facing === 'opposite';
   updateWakeStatus();
   helpDialog.showModal();
 });
@@ -871,6 +957,12 @@ el('tenthsToggle').addEventListener('change', () => {
   prefs.showTenths = el('tenthsToggle').checked;
   savePreferences();
   renderClocks();
+});
+
+el('flipToggle').addEventListener('change', () => {
+  prefs.facing = el('flipToggle').checked ? 'opposite' : 'same';
+  savePreferences();
+  renderAll();
 });
 
 el('shareBtn').addEventListener('click', async () => {
@@ -922,7 +1014,7 @@ document.addEventListener('keydown', event => {
     // Allow focused buttons to handle their own Enter/Space natively.
     if (tag === 'BUTTON' && event.target.id !== 'padTop' && event.target.id !== 'padBottom') return;
     event.preventDefault();
-    if (clockState.phase === 'idle') pressPaddle(1); // starts White (side 0)
+    if (clockState.phase === 'idle') pressPaddle(firstSide() === 0 ? 1 : 0);
     else if (clockState.phase === 'running') pressPaddle(clockState.activeSide);
     else if (clockState.phase === 'paused') togglePlayPause();
     return;
@@ -942,6 +1034,7 @@ document.addEventListener('keydown', event => {
 function renderSide(sideIdx) {
   const isTop = sideIdx === 1;
   const pad = el(isTop ? 'padTop' : 'padBottom');
+  const labelEl = el(isTop ? 'labelTop' : 'labelBottom');
   const timeEl = el(isTop ? 'timeTop' : 'timeBottom');
   const mainSpan = timeEl.querySelector('.time-main');
   const tenthsSpan = timeEl.querySelector('.time-tenths');
@@ -949,6 +1042,11 @@ function renderSide(sideIdx) {
   const ruleEl = el(isTop ? 'ruleTop' : 'ruleBottom');
   const stateEl = el(isTop ? 'stateTop' : 'stateBottom');
   const s = clockState.sides[sideIdx];
+  const color = sideColor(sideIdx);
+
+  pad.dataset.color = color;
+  labelEl.textContent = tr(color);
+  pad.setAttribute('aria-label', tr(color) + ' ' + tr('clockAria'));
 
   const isActive = (clockState.phase === 'running' || clockState.phase === 'paused') && clockState.activeSide === sideIdx;
   const isFlagged = clockState.phase === 'flagged' && clockState.flaggedSide === sideIdx;
@@ -984,7 +1082,6 @@ function renderSide(sideIdx) {
   else if (clockState.phase === 'idle') stateEl.textContent = tr('stateReady');
   else if (clockState.phase === 'paused' && isActive) stateEl.textContent = tr('statePaused');
   else if (s.inByoyomi && isActive) stateEl.textContent = tr('stateByoyomi');
-  else if (isActive) stateEl.textContent = tr('stateRunning');
   else stateEl.textContent = '';
 }
 
@@ -999,7 +1096,8 @@ function renderAll() {
   stage.dataset.phase = clockState.phase;
 
   el('presetLabel').textContent = formatConfigBadge(activeConfig);
-  el('flipBtn').setAttribute('aria-pressed', prefs.facing === 'opposite' ? 'true' : 'false');
+  el('swapBtn').setAttribute('aria-pressed', prefs.swapped ? 'true' : 'false');
+  el('swapBtn').disabled = clockState.phase !== 'idle';
   el('soundBtn').setAttribute('aria-pressed', prefs.sound ? 'true' : 'false');
   el('playBtn').setAttribute('aria-label', clockState.phase === 'running' ? tr('pause') : tr('start'));
   el('playBtn').disabled = clockState.phase === 'flagged';

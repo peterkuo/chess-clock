@@ -1,0 +1,4495 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#eceae2">
+  <meta name="description" content="Chess Clock — a tactile tabletop mechanical chess clock with Fischer increment, Go byo-yomi, 180° face-to-face mode, synthesized click sound, and Wake Lock. Offline-ready, zero uploads.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Chess Clock">
+  <meta property="og:description" content="A tactile tabletop mechanical chess clock with Fischer increment, Go byo-yomi, 180° face-to-face view, synthesized click sound, and Wake Lock. Offline-ready, zero uploads.">
+  <meta property="og:url" content="https://peterkuo.github.io/chess-clock/">
+  <meta property="og:image" content="https://peterkuo.github.io/chess-clock/icons/app-512.png">
+  <title>Chess Clock</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #eceae2;
+  --surface: #f7f5ee;
+  --surface-white: #fbfaf5;
+  --surface-black: #e8e5dc;
+  --surface-active: #ffffff;
+  --surface-black-active: #f4f2ea;
+  --surface-depressed: #e5e2d8;
+  --ink: #222824;
+  --ink-soft: #4e5650;
+  --ink-muted: #5b635c;
+  --accent: #2a5241;
+  --accent-bright: #346851;
+  --warn: #a64b08;
+  --danger: #9e2a2b;
+  --danger-bg: #fae9e9;
+  --bridge-bg: #242a26;
+  --bridge-surface: #333b36;
+  --bridge-ink: #f4f2eb;
+  --line: #d4d0c4;
+  --radius: 16px;
+  --tap-min: 44px;
+  --top-gap: 14px;
+  font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(12px, 2svh, 24px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 10px; }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(12px, env(safe-area-inset-right, 0px))
+           max(12px, env(safe-area-inset-bottom, 0px))
+           max(12px, env(safe-area-inset-left, 0px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+}
+
+.error-banner {
+  width: min(100%, 74rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid #d9b2b2;
+  font-size: 0.92rem;
+}
+
+.error-banner[hidden] { display: none; }
+
+.error-banner button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--danger);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shell {
+  width: min(100%, 74rem);
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 2px;
+}
+
+.brand-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.brand-line strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.meta-line {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  user-select: text;
+}
+
+.meta-line small {
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.author-tag {
+  color: var(--ink-muted);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+select, .icon-btn, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  padding: 6px 10px;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 600;
+  padding: 0 10px;
+}
+
+.icon-btn:active { background: var(--surface-depressed); }
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Clock Stage — Portrait Default (vertical face-to-face) */
+.clock-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(180px, 1fr) auto minmax(180px, 1fr);
+  gap: 10px;
+}
+
+/* Giant Mechanical Rocker Paddles */
+.paddle-slot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 168px;
+}
+
+.paddle {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 168px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.paddle-surface {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: clamp(14px, 2.5vmin, 28px) clamp(16px, 3vmin, 34px);
+  border-radius: 20px;
+  background: var(--surface-white);
+  color: var(--ink-soft);
+  border: 1.5px solid var(--line);
+  border-top: 6px solid transparent;
+  box-shadow:
+    inset 0 2px 5px rgba(28, 34, 30, 0.08),
+    0 1px 0 rgba(255, 255, 255, 0.65);
+  transform: translateY(2px);
+  transition: transform 90ms ease-out, background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, color 140ms ease;
+}
+
+.paddle[data-color="black"] .paddle-surface {
+  background: var(--surface-black);
+  border-color: #c5c1b4;
+}
+
+.paddle[data-color="black"] .dot-fill {
+  fill: currentColor;
+}
+
+.paddle[data-color="white"] .dot-fill {
+  fill: #ffffff;
+}
+
+.paddle-top .paddle-surface {
+  transform-origin: center;
+}
+
+.clock-stage[data-facing="opposite"] .paddle-top .paddle-surface {
+  transform: rotate(180deg) translateY(2px);
+}
+
+/* Active elevated rocker state */
+.paddle.is-active .paddle-surface {
+  background: var(--surface-active);
+  color: var(--ink);
+  border-color: #9eaca3;
+  border-top-color: var(--accent);
+  box-shadow:
+    0 8px 20px rgba(28, 38, 32, 0.14),
+    0 2px 4px rgba(28, 38, 32, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transform: translateY(-2px);
+}
+
+.paddle[data-color="black"].is-active .paddle-surface {
+  background: var(--surface-black-active);
+}
+
+.clock-stage[data-facing="opposite"] .paddle-top.is-active .paddle-surface {
+  transform: rotate(180deg) translateY(-2px);
+}
+
+.paddle.is-active:active .paddle-surface,
+.paddle:not(:disabled):active .paddle-surface {
+  transform: translateY(3px) scale(0.996);
+  box-shadow:
+    inset 0 3px 8px rgba(28, 34, 30, 0.14),
+    0 1px 2px rgba(28, 34, 30, 0.06);
+}
+
+.clock-stage[data-facing="opposite"] .paddle-top:not(:disabled):active .paddle-surface {
+  transform: rotate(180deg) translateY(3px) scale(0.996);
+}
+
+/* Warning, critical, byo-yomi & flagged states */
+.paddle.is-warn.is-active .paddle-surface {
+  border-top-color: var(--warn);
+}
+.paddle.is-warn .time-display {
+  color: var(--warn);
+}
+
+.paddle.is-critical.is-active .paddle-surface,
+.paddle.is-byoyomi.is-active .paddle-surface {
+  border-top-color: var(--danger);
+}
+.paddle.is-critical .time-display {
+  color: var(--danger);
+}
+
+.paddle.is-flagged .paddle-surface {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: #cf9697;
+  border-top-color: var(--danger);
+  box-shadow: inset 0 2px 6px rgba(158, 42, 43, 0.12);
+}
+
+.paddle.is-paused .paddle-surface {
+  opacity: 0.88;
+}
+
+.paddle:disabled {
+  cursor: default;
+}
+
+/* Paddle internal layout */
+.pad-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: clamp(0.84rem, 1.8vmin, 1.02rem);
+  font-weight: 600;
+}
+
+.player-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.side-dot {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--ink);
+}
+
+.side-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pad-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rule-chip, .move-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(34, 40, 36, 0.06);
+  color: var(--ink-soft);
+  font-size: 0.88em;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.paddle.is-byoyomi .rule-chip {
+  background: rgba(158, 42, 43, 0.12);
+  color: var(--danger);
+}
+
+.paddle.is-flagged .rule-chip,
+.paddle.is-flagged .move-chip {
+  background: rgba(158, 42, 43, 0.12);
+  color: var(--danger);
+}
+
+.move-label {
+  font-size: 0.82em;
+  opacity: 0.8;
+}
+
+/* Huge jitter-free tabular time display */
+.time-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  user-select: text;
+}
+
+.time-display {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  font-size: clamp(3.1rem, 15.5vmin, 7.6rem);
+  min-width: 6.1ch;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.time-tenths {
+  display: inline-block;
+  font-size: 0.56em;
+  font-weight: 600;
+  width: 1.5ch;
+  text-align: left;
+  opacity: 0.85;
+}
+
+.time-tenths:empty {
+  width: 0;
+  overflow: hidden;
+}
+
+.inc-flash {
+  position: absolute;
+  inset-block-start: -0.4rem;
+  inset-inline-end: 0.2rem;
+  font-size: clamp(0.88rem, 2vmin, 1.15rem);
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 240ms ease;
+}
+
+.inc-flash.show {
+  opacity: 1;
+  transform: translateY(-4px);
+}
+
+.pad-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 1.45em;
+  font-size: clamp(0.82rem, 1.7vmin, 0.96rem);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.paddle.is-active .pad-state { color: var(--accent); }
+.paddle.is-warn.is-active .pad-state { color: var(--warn); }
+.paddle.is-critical.is-active .pad-state,
+.paddle.is-byoyomi.is-active .pad-state,
+.paddle.is-flagged .pad-state { color: var(--danger); }
+
+.flag-icon {
+  display: none;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.paddle.is-flagged .flag-icon {
+  display: inline-block;
+}
+
+/* Paused-only ±10s Time Adjustment Bar (hidden in idle/running/flagged) */
+.adjust-bar {
+  display: none;
+  position: absolute;
+  inset-inline: 14px;
+  inset-block-end: 10px;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.clock-stage[data-phase="paused"] .adjust-bar {
+  display: flex;
+}
+
+.clock-stage[data-facing="opposite"] .adjust-bar-top {
+  inset-block-end: auto;
+  inset-block-start: 10px;
+  transform: rotate(180deg);
+}
+
+.adjust-btn {
+  pointer-events: auto;
+  min-width: 58px;
+  min-height: var(--tap-min);
+  padding: 6px 12px;
+  border: 1px solid #b8b3a6;
+  border-radius: 12px;
+  background: rgba(255, 254, 249, 0.94);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 2px 6px rgba(24, 30, 26, 0.12);
+}
+
+.adjust-btn:hover { background: #ffffff; border-color: var(--accent); color: var(--accent); }
+.adjust-btn:active { background: var(--surface-depressed); transform: translateY(1px); }
+
+/* Anodized Center Mechanical Control Bridge */
+.control-bridge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 16px;
+  background: var(--bridge-bg);
+  color: var(--bridge-ink);
+  box-shadow: 0 4px 12px rgba(24, 30, 26, 0.16);
+}
+
+.bridge-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 46px;
+  min-height: 46px;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: var(--bridge-surface);
+  color: var(--bridge-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.bridge-btn:hover { background: #3f4842; }
+.bridge-btn:active { background: #2d3530; }
+.bridge-btn:focus-visible { outline: 3px solid #9fd4b9; outline-offset: 2px; }
+.bridge-btn:disabled { opacity: 0.42; cursor: default; }
+
+.bridge-btn svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.bridge-preset {
+  flex: 1 1 auto;
+  max-width: 11rem;
+  justify-content: flex-start;
+  padding-inline: 10px 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bridge-play {
+  min-width: 56px;
+  background: var(--accent);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.bridge-play:hover { background: var(--accent-bright); }
+.bridge-play svg { width: 22px; height: 22px; }
+
+.clock-stage[data-phase="running"] .ico-play,
+.clock-stage:not([data-phase="running"]) .ico-pause {
+  display: none;
+}
+
+.bridge-btn[aria-pressed="true"] .ico-sound-off,
+.bridge-btn[aria-pressed="false"] .ico-sound-on {
+  display: none;
+}
+
+#swapBtn[aria-pressed="true"] {
+  border-color: rgba(159, 212, 185, 0.55);
+  color: #c8ebd9;
+}
+
+/* Mistouch-proof reset ring & armed state */
+.bridge-reset {
+  overflow: visible;
+}
+
+.bridge-reset .reset-ring {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.ring-track {
+  stroke: rgba(255, 255, 255, 0.1);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.ring-bar {
+  stroke: #f2be6b;
+  stroke-linecap: round;
+}
+
+.bridge-reset.is-holding .ring-track,
+.bridge-reset.is-armed .ring-track {
+  opacity: 1;
+}
+
+.bridge-reset.is-armed {
+  background: #6b3d12;
+  border-color: #f2be6b;
+  color: #fff6e6;
+}
+
+.reset-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Landscape / Desktop Side-by-Side Tournament Layout */
+@media (min-width: 760px), (orientation: landscape) and (min-height: 300px) and (min-width: 600px) {
+  .clock-stage {
+    grid-template-rows: 1fr;
+    grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr);
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .paddle-slot,
+  .paddle {
+    min-height: 220px;
+  }
+
+  .control-bridge {
+    flex-direction: column;
+    justify-content: center;
+    padding: 12px 8px;
+    gap: 10px;
+  }
+
+  .bridge-btn {
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .bridge-preset {
+    flex: 0 0 auto;
+    flex-direction: column;
+    max-width: none;
+    gap: 4px;
+    padding: 8px 6px;
+    font-size: 0.78rem;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: break-word;
+  }
+
+  .bridge-play {
+    min-height: 58px;
+    min-width: 0;
+  }
+
+  .time-display {
+    font-size: clamp(3rem, 9.2vw, 7.8rem);
+  }
+}
+
+@media (max-width: 420px) {
+  .bridge-btn {
+    min-width: 44px;
+    padding: 6px 8px;
+  }
+  .bridge-preset {
+    max-width: 8.6rem;
+    font-size: 0.86rem;
+  }
+}
+
+/* Non-shifting Top Layer Toast (R098) */
+.toast {
+  position: fixed;
+  inset: auto;
+  inset-block-start: calc(env(safe-area-inset-top, 0px) + var(--top-gap) + 52px);
+  inset-inline-start: 50%;
+  margin: 0;
+  border: 0;
+  transform: translate(-50%, -6px);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--bridge-bg);
+  color: var(--bridge-ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 50;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(20, 26, 22, 0.22);
+  transition: opacity 160ms ease, transform 180ms ease;
+}
+
+.toast.is-open {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Dialogs */
+dialog {
+  color: var(--ink);
+  width: min(94vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fffef9;
+  padding: 18px 20px 20px;
+  box-shadow: 0 20px 48px rgba(20, 26, 22, 0.24);
+}
+
+dialog::backdrop {
+  background: rgba(24, 30, 26, 0.44);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+dialog h3 {
+  margin: 14px 0 6px;
+  font-size: 0.96rem;
+  color: var(--ink-soft);
+}
+
+dialog p {
+  margin: 4px 0 10px;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.preset-group {
+  margin-bottom: 12px;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.preset-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.preset-card strong {
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.preset-card small {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.preset-card.is-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.preset-card.is-selected small {
+  color: #dcebe3;
+}
+
+.custom-panel, .settings-panel {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  margin-top: 12px;
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block: 8px;
+}
+
+.field-row select {
+  min-width: 10.5rem;
+  padding: 6px 10px;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-block: 8px;
+}
+
+.field-grid[hidden] { display: none; }
+
+.num-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.num-field input {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  cursor: pointer;
+  font-size: 0.94rem;
+}
+
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.inline-error {
+  color: var(--danger);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.inline-error[hidden] { display: none; }
+
+.primary-btn, .share-btn, .ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.primary-btn {
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+  margin-top: 8px;
+}
+
+.primary-btn:hover { background: var(--accent-bright); }
+
+.share-bar {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.share-btn {
+  border: 1px solid var(--accent);
+  background: #eff5f2;
+  color: var(--accent);
+}
+
+.share-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.share-note, .status-note {
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  margin-top: 4px;
+}
+
+.status-note:empty { display: none; }
+
+.ghost-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  margin-block: 4px 8px;
+}
+
+.guide-body {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 4px;
+  padding-bottom: 6px;
+}
+
+#update[hidden] { display: none; }
+#update {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  margin-top: 10px;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem; }
+
+#offline {
+  display: block;
+  margin-top: 10px;
+  padding: 10px 12px;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; color: var(--accent); }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--ink-muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-depressed); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; border: 0; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#pastVersions a:active { opacity: 0.72; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+}
+footer a { color: var(--accent); cursor: pointer; }
+.directory-link { display: inline-block; padding-block: 4px; font-weight: 600; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="runtimeError">Something went wrong.</span>
+    <button id="errorResetBtn" type="button" data-text="resetReload">Reset &amp; reload</button>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-line">
+        <strong id="appTitle" data-text="appName">Chess Clock</strong>
+        <span class="meta-line" dir="ltr"><small id="version">v001 · Beta</small> <span class="author-tag">by TaiOne</span></span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="clockStage" class="clock-stage" data-facing="opposite" data-phase="idle">
+      <div class="paddle-slot paddle-slot-top">
+        <button id="padTop" type="button" class="paddle paddle-top" data-side="1" data-color="black" aria-label="Black clock">
+          <span class="paddle-surface">
+            <span class="pad-meta">
+              <span class="player-badge">
+                <svg class="side-dot" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle class="dot-fill" cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+                <span id="labelTop" class="side-name" data-text="black">Black</span>
+              </span>
+              <span class="pad-stats">
+                <span id="ruleTop" class="rule-chip" dir="ltr">+2s</span>
+                <span class="move-chip" dir="ltr"><span class="move-label" data-text="movesShort">MV</span> <span id="movesTop">0</span></span>
+              </span>
+            </span>
+            <span class="time-wrap" dir="ltr">
+              <span id="timeTop" class="time-display">
+                <span class="time-main">03:00</span><span class="time-tenths"></span>
+              </span>
+              <span id="flashTop" class="inc-flash" aria-hidden="true"></span>
+            </span>
+            <span class="pad-state">
+              <svg class="flag-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M5 3v14M5 4h9l-2.2 3L14 10H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span id="stateTop" class="state-text"></span>
+            </span>
+          </span>
+        </button>
+        <div class="adjust-bar adjust-bar-top" dir="ltr">
+          <button id="topMinusBtn" type="button" class="adjust-btn" aria-label="Subtract 10 seconds">−10s</button>
+          <button id="topPlusBtn" type="button" class="adjust-btn" aria-label="Add 10 seconds">+10s</button>
+        </div>
+      </div>
+
+      <nav class="control-bridge" aria-label="Clock controls">
+        <button id="presetBtn" type="button" class="bridge-btn bridge-preset" aria-haspopup="dialog" aria-label="Time control">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <circle cx="10" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M10 11V7.5M10 11l2.4 1.6M8 2.8h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <span id="presetLabel" dir="ltr">3+2</span>
+        </button>
+
+        <button id="playBtn" type="button" class="bridge-btn bridge-play" aria-label="Start">
+          <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7.5 5.5l11 6.5-11 6.5z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
+          <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/>
+            <rect x="13.5" y="5.5" width="4" height="13" rx="1" fill="currentColor"/>
+          </svg>
+        </button>
+
+        <button id="resetBtn" type="button" class="bridge-btn bridge-reset" aria-label="Reset">
+          <svg class="reset-ring" viewBox="0 0 40 40" aria-hidden="true">
+            <circle class="ring-track" cx="20" cy="20" r="17" fill="none" stroke-width="2.4"/>
+            <circle id="resetRingBar" class="ring-bar" cx="20" cy="20" r="17" fill="none" stroke-width="2.4" stroke-dasharray="106.81" stroke-dashoffset="106.81"/>
+          </svg>
+          <svg class="ico-reset" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4.5 9.5a5.8 5.8 0 1 1 1.4 4.2M4.5 5v4.5H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span id="resetHint" class="reset-hint" aria-live="polite"></span>
+        </button>
+
+        <button id="swapBtn" type="button" class="bridge-btn" aria-pressed="false" aria-label="Swap Black and White">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M6.5 4v11M6.5 4l-2.8 2.8M6.5 4l2.8 2.8M13.5 16V5M13.5 16l-2.8-2.8M13.5 16l2.8-2.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <button id="soundBtn" type="button" class="bridge-btn" aria-pressed="true" aria-label="Sound">
+          <svg class="ico-sound-on" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 8h2.8l3.7-3.2v10.4L6.8 12H4zM13.5 7.2a4 4 0 0 1 0 5.6M15.6 5.2a6.8 6.8 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <svg class="ico-sound-off" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 8h2.8l3.7-3.2v10.4L6.8 12H4zM13 8l4 4M17 8l-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </nav>
+
+      <div class="paddle-slot paddle-slot-bottom">
+        <button id="padBottom" type="button" class="paddle paddle-bottom" data-side="0" data-color="white" aria-label="White clock">
+          <span class="paddle-surface">
+            <span class="pad-meta">
+              <span class="player-badge">
+                <svg class="side-dot" viewBox="0 0 16 16" aria-hidden="true">
+                  <circle class="dot-fill" cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+                <span id="labelBottom" class="side-name" data-text="white">White</span>
+              </span>
+              <span class="pad-stats">
+                <span id="ruleBottom" class="rule-chip" dir="ltr">+2s</span>
+                <span class="move-chip" dir="ltr"><span class="move-label" data-text="movesShort">MV</span> <span id="movesBottom">0</span></span>
+              </span>
+            </span>
+            <span class="time-wrap" dir="ltr">
+              <span id="timeBottom" class="time-display">
+                <span class="time-main">03:00</span><span class="time-tenths"></span>
+              </span>
+              <span id="flashBottom" class="inc-flash" aria-hidden="true"></span>
+            </span>
+            <span class="pad-state">
+              <svg class="flag-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M5 3v14M5 4h9l-2.2 3L14 10H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span id="stateBottom" class="state-text"></span>
+            </span>
+          </span>
+        </button>
+        <div class="adjust-bar adjust-bar-bottom" dir="ltr">
+          <button id="bottomMinusBtn" type="button" class="adjust-btn" aria-label="Subtract 10 seconds">−10s</button>
+          <button id="bottomPlusBtn" type="button" class="adjust-btn" aria-label="Add 10 seconds">+10s</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <dialog id="presetDialog" aria-labelledby="presetTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="presetTitle" data-text="timeControl">Time Control</h2>
+      <button id="presetClose" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="preset-group">
+      <h3 data-text="presetChess">Chess · Fischer</h3>
+      <div id="chessPresetGrid" class="preset-grid"></div>
+    </div>
+
+    <div class="preset-group">
+      <h3 data-text="presetGo">Go · Byo-yomi</h3>
+      <div id="goPresetGrid" class="preset-grid"></div>
+    </div>
+
+    <section class="custom-panel" aria-labelledby="customHeading">
+      <h3 id="customHeading" data-text="customTitle">Custom</h3>
+      <div class="field-row">
+        <label for="customMode" data-text="modeLabel">Mode</label>
+        <select id="customMode">
+          <option value="fischer" data-text="modeFischer">Fischer (+sec)</option>
+          <option value="byoyomi" data-text="modeByoyomi">Byo-yomi (periods)</option>
+        </select>
+      </div>
+
+      <div class="field-grid">
+        <label class="num-field">
+          <span data-text="minutesLabel">Minutes</span>
+          <input id="customMin" type="number" min="0" max="180" step="1" value="3" inputmode="numeric">
+        </label>
+        <label class="num-field">
+          <span data-text="secondsLabel">Seconds</span>
+          <input id="customSec" type="number" min="0" max="59" step="1" value="0" inputmode="numeric">
+        </label>
+      </div>
+
+      <div id="fischerFields" class="field-grid">
+        <label class="num-field">
+          <span data-text="incrementLabel">Increment (s)</span>
+          <input id="customInc" type="number" min="0" max="120" step="1" value="2" inputmode="numeric">
+        </label>
+      </div>
+
+      <div id="byoyomiFields" class="field-grid" hidden>
+        <label class="num-field">
+          <span data-text="periodsLabel">Periods</span>
+          <input id="customPeriods" type="number" min="1" max="10" step="1" value="3" inputmode="numeric">
+        </label>
+        <label class="num-field">
+          <span data-text="periodSecLabel">Sec / period</span>
+          <input id="customPeriodSec" type="number" min="5" max="120" step="1" value="30" inputmode="numeric">
+        </label>
+      </div>
+
+      <label class="check-row">
+        <input id="customAsym" type="checkbox">
+        <span data-text="asymmetricLabel">Different time for Black</span>
+      </label>
+
+      <div id="asymFields" class="field-grid" hidden>
+        <label class="num-field">
+          <span data-text="blackMinLabel">Black min</span>
+          <input id="customBlackMin" type="number" min="0" max="180" step="1" value="5" inputmode="numeric">
+        </label>
+        <label class="num-field">
+          <span data-text="blackSecLabel">Black sec</span>
+          <input id="customBlackSec" type="number" min="0" max="59" step="1" value="0" inputmode="numeric">
+        </label>
+      </div>
+
+      <p id="customError" class="inline-error" role="alert" hidden></p>
+      <button id="applyCustomBtn" type="button" class="primary-btn" data-text="applyStart">Apply &amp; reset</button>
+    </section>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="share-bar">
+      <button id="shareBtn" type="button" class="share-btn">
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M10 12.5V3.5M7 6.5l3-3 3 3M4.5 11.5v3.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span data-text="sharePreset">Share time control</span>
+      </button>
+      <p class="share-note" data-text="shareHint"></p>
+    </div>
+
+    <section class="settings-panel" aria-labelledby="settingsHeading">
+      <h3 id="settingsHeading" data-text="settingsTitle">Preferences</h3>
+      <label class="check-row">
+        <input id="soundToggle" type="checkbox" checked>
+        <span data-text="soundLabel">Mechanical click sound</span>
+      </label>
+      <div class="field-row">
+        <label for="toneSelect" data-text="toneLabel">Click tone</label>
+        <select id="toneSelect">
+          <option value="mechanical" data-text="toneMechanical">Mechanical switch</option>
+          <option value="wood" data-text="toneWood">Soft wood</option>
+        </select>
+      </div>
+      <button id="testSoundBtn" type="button" class="ghost-btn" data-text="testSound">Test click sound</button>
+      <label class="check-row">
+        <input id="wakeLockToggle" type="checkbox" checked>
+        <span data-text="wakeLockLabel">Keep screen awake while running</span>
+      </label>
+      <p id="wakeLockStatus" class="status-note" role="status"></p>
+      <label class="check-row">
+        <input id="tenthsToggle" type="checkbox" checked>
+        <span data-text="tenthsLabel">Show tenths below 20s</span>
+      </label>
+      <label class="check-row">
+        <input id="flipToggle" type="checkbox" checked>
+        <span data-text="flipLabel">Flip top display 180°</span>
+      </label>
+    </section>
+
+    <section class="guide-body">
+      <h3 data-text="guideTitle">How to use</h3>
+      <p data-text="guideStart"></p>
+      <p data-text="guideFlip"></p>
+      <p data-text="guideModes"></p>
+      <p data-text="guideReset"></p>
+      <p data-text="guideKeys"></p>
+      <p data-text="guideLimits"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <p><span class="directory-link"><span data-text="moreApps"></span> <span dir="ltr">(https://peterkuo.github.io/webApps/)</span></span></p>
+      <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+// Base boilerplate strings inherited from webapp-kit (18 languages),
+// merged with concise Chess Clock product strings.
+const baseMessages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+const clockMessages = {
+  "en": {
+    "appName": "Chess Clock",
+    "white": "White",
+    "black": "Black",
+    "movesShort": "MV",
+    "stateReady": "Tap to start opponent",
+    "stateRunning": "Running",
+    "statePaused": "Paused",
+    "stateByoyomi": "Byo-yomi",
+    "stateFlag": "Time out",
+    "timeControl": "Time Control",
+    "presetChess": "Chess · Fischer",
+    "presetGo": "Go · Byo-yomi",
+    "presetBullet": "Bullet",
+    "presetBlitz": "Blitz",
+    "presetRapid": "Rapid",
+    "presetClassical": "Classical",
+    "presetGoFast": "Fast Go",
+    "presetGoStd": "Byo-yomi",
+    "customTitle": "Custom",
+    "modeLabel": "Mode",
+    "modeFischer": "Fischer (+sec)",
+    "modeByoyomi": "Byo-yomi (periods)",
+    "minutesLabel": "Minutes",
+    "secondsLabel": "Seconds",
+    "incrementLabel": "Increment (s)",
+    "periodsLabel": "Periods",
+    "periodSecLabel": "Sec / period",
+    "asymmetricLabel": "Different time for Black",
+    "blackMinLabel": "Black min",
+    "blackSecLabel": "Black sec",
+    "applyStart": "Apply & reset",
+    "invalidTime": "Enter a positive time or valid byo-yomi settings.",
+    "start": "Start",
+    "pause": "Pause",
+    "reset": "Reset",
+    "tapAgainReset": "Tap again to reset",
+    "resetDone": "Clock reset",
+    "flipLabel": "Flip top display 180°",
+    "swapLabel": "Swap Black & White",
+    "swappedToast": "Sides swapped",
+    "adjustMinus": "Subtract 10 seconds",
+    "adjustPlus": "Add 10 seconds",
+    "soundToggleLabel": "Toggle click sound",
+    "sharePreset": "Share time control",
+    "shareHint": "Copies a link with the current time control so both players can open it.",
+    "linkCopied": "Time control link copied",
+    "copyFallback": "Copy failed — select link manually",
+    "settingsTitle": "Preferences",
+    "soundLabel": "Mechanical click sound",
+    "toneLabel": "Click tone",
+    "toneMechanical": "Mechanical switch",
+    "toneWood": "Soft wood",
+    "testSound": "Test click sound",
+    "wakeLockLabel": "Keep screen awake while running",
+    "wakeActive": "Wake Lock active",
+    "wakeIdle": "Wake Lock engages while running.",
+    "wakeUnsupported": "Wake Lock is unavailable in this browser.",
+    "tenthsLabel": "Show tenths below 20s",
+    "guideTitle": "How to use",
+    "guideStart": "Lay the device beside the board. **Tap either clock** to start your opponent’s timer, or press **Play** in the center bar.",
+    "guideFlip": "Use the **180° flip** button to invert the top clock for face-to-face play across the table.",
+    "guideModes": "**Fischer** adds bonus seconds after every move. **Byo-yomi** counts down extra periods after main time expires; tapping in time resets the current period.",
+    "guideReset": "To prevent accidental wipes, **hold Reset** briefly or **tap Reset twice** within 3.5 seconds.",
+    "guideKeys": "Keyboard: **Space / Enter** switches turns, **Q / P** or **arrows** tap each side, **Esc** pauses, **M** mutes, **?** opens Help.",
+    "guideLimits": "**Silent switch / background tabs** may mute Web Audio clicks or pause Wake Lock. Use **Test click sound** before a match.",
+    "runtimeError": "Something went wrong.",
+    "resetReload": "Reset & reload",
+    "moreApps": "Explore other apps by TaiOne ↗",
+    "clockAria": "clock"
+  },
+  "zh-TW": {
+    "appName": "雙人棋鐘",
+    "white": "白方",
+    "black": "黑方",
+    "movesShort": "步",
+    "stateReady": "輕按啟動對手計時",
+    "stateRunning": "計時中",
+    "statePaused": "已暫停",
+    "stateByoyomi": "讀秒中",
+    "stateFlag": "超時",
+    "timeControl": "時間設定",
+    "presetChess": "象棋／西洋棋 · 費雪加秒",
+    "presetGo": "圍棋 · 讀秒",
+    "presetBullet": "超快",
+    "presetBlitz": "快棋",
+    "presetRapid": "包幹快棋",
+    "presetClassical": "慢棋",
+    "presetGoFast": "快棋讀秒",
+    "presetGoStd": "標準讀秒",
+    "customTitle": "自訂時間",
+    "modeLabel": "計時模式",
+    "modeFischer": "費雪加秒（+秒）",
+    "modeByoyomi": "圍棋讀秒（次×秒）",
+    "minutesLabel": "分鐘",
+    "secondsLabel": "秒數",
+    "incrementLabel": "每步加秒",
+    "periodsLabel": "讀秒次數",
+    "periodSecLabel": "每次秒數",
+    "asymmetricLabel": "黑方使用不同時間",
+    "blackMinLabel": "黑方分鐘",
+    "blackSecLabel": "黑方秒數",
+    "applyStart": "套用並歸零",
+    "invalidTime": "請輸入大於 0 的時間或有效的讀秒設定。",
+    "start": "開始",
+    "pause": "暫停",
+    "reset": "重置",
+    "tapAgainReset": "再按一次重置",
+    "resetDone": "棋鐘已歸零",
+    "flipLabel": "上方倒轉 180°",
+    "swapLabel": "互換黑白",
+    "swappedToast": "已互換黑白",
+    "adjustMinus": "減少 10 秒",
+    "adjustPlus": "增加 10 秒",
+    "soundToggleLabel": "切換按鍵音效",
+    "sharePreset": "分享目前時間設定",
+    "shareHint": "複製帶有目前時間與加秒／讀秒規則的連結。",
+    "linkCopied": "已複製時間設定連結",
+    "copyFallback": "無法自動複製，請手動複製網址",
+    "settingsTitle": "偏好設定",
+    "soundLabel": "機械「喀」按鍵聲",
+    "toneLabel": "按鍵音色",
+    "toneMechanical": "清脆機械軸",
+    "toneWood": "溫潤木質聲",
+    "testSound": "試聽按鍵聲",
+    "wakeLockLabel": "計時中保持螢幕常亮",
+    "wakeActive": "螢幕常亮已啟用",
+    "wakeIdle": "計時開始後自動保持螢幕常亮。",
+    "wakeUnsupported": "此瀏覽器不支援螢幕常亮（Wake Lock）。",
+    "tenthsLabel": "低於 20 秒顯示十分之一秒",
+    "guideTitle": "使用方式",
+    "guideStart": "把裝置擺在棋盤旁。**輕按任一側按鍵**即可開始對手計時，或按中間的**開始鍵**。",
+    "guideFlip": "點**180° 倒轉**即可讓對座棋手正向閱讀上方棋鐘。",
+    "guideModes": "**費雪加秒**每步結束自動補秒；**圍棋讀秒**在主時間歸零後進入多次倒數，時間內按下會重置當前該次讀秒。",
+    "guideReset": "為防誤觸，**長按重置鍵**或 **3.5 秒內連按兩次**才會歸零。",
+    "guideKeys": "鍵盤快捷：**空白／Enter** 換手，**Q／P** 或**方向鍵**按各自棋鐘，**Esc** 暫停，**M** 靜音，**?** 開啟說明。",
+    "guideLimits": "**靜音開關／切到背景**可能會消音或釋放螢幕常亮，開局前可先點**試聽按鍵聲**確認。",
+    "runtimeError": "發生未預期的錯誤。",
+    "resetReload": "重設並重新載入",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "clockAria": "棋鐘"
+  },
+  "zh-CN": {
+    "appName": "双人棋钟",
+    "white": "白方",
+    "black": "黑方",
+    "movesShort": "步",
+    "stateReady": "轻按启动对手计时",
+    "stateRunning": "计时中",
+    "statePaused": "已暂停",
+    "stateByoyomi": "读秒中",
+    "stateFlag": "超时",
+    "timeControl": "时间设置",
+    "presetChess": "象棋／国际象棋 · 费雪加秒",
+    "presetGo": "围棋 · 读秒",
+    "presetBullet": "超快",
+    "presetBlitz": "快棋",
+    "presetRapid": "包干快棋",
+    "presetClassical": "慢棋",
+    "presetGoFast": "快棋读秒",
+    "presetGoStd": "标准读秒",
+    "customTitle": "自定义时间",
+    "modeLabel": "计时模式",
+    "modeFischer": "费雪加秒（+秒）",
+    "modeByoyomi": "围棋读秒（次×秒）",
+    "minutesLabel": "分钟",
+    "secondsLabel": "秒数",
+    "incrementLabel": "每步加秒",
+    "periodsLabel": "读秒次数",
+    "periodSecLabel": "每次秒数",
+    "asymmetricLabel": "黑方使用不同时间",
+    "blackMinLabel": "黑方分钟",
+    "blackSecLabel": "黑方秒数",
+    "applyStart": "应用并归零",
+    "invalidTime": "请输入大于 0 的时间或有效的读秒设置。",
+    "start": "开始",
+    "pause": "暂停",
+    "reset": "重置",
+    "tapAgainReset": "再按一次重置",
+    "resetDone": "棋钟已归零",
+    "flipLabel": "上方倒转 180°",
+    "swapLabel": "互换黑白",
+    "swappedToast": "已互换黑白",
+    "adjustMinus": "减少 10 秒",
+    "adjustPlus": "增加 10 秒",
+    "soundToggleLabel": "切换按键音效",
+    "sharePreset": "分享当前时间设置",
+    "shareHint": "复制带有当前时间与加秒／读秒规则的链接。",
+    "linkCopied": "已复制时间设置链接",
+    "copyFallback": "无法自动复制，请手动复制网址",
+    "settingsTitle": "偏好设置",
+    "soundLabel": "机械“喀”按键声",
+    "toneLabel": "按键音色",
+    "toneMechanical": "清脆机械轴",
+    "toneWood": "温润木质声",
+    "testSound": "试听按键声",
+    "wakeLockLabel": "计时中保持屏幕常亮",
+    "wakeActive": "屏幕常亮已启用",
+    "wakeIdle": "计时开始后自动保持屏幕常亮。",
+    "wakeUnsupported": "此浏览器不支持屏幕常亮（Wake Lock）。",
+    "tenthsLabel": "低于 20 秒显示十分之一秒",
+    "guideTitle": "使用方式",
+    "guideStart": "把设备摆在棋盘旁。**轻按任一侧按键**即可开始对手计时，或按中间的**开始键**。",
+    "guideFlip": "点 **180° 倒转**即可让对座棋手正向阅读上方棋钟。",
+    "guideModes": "**费雪加秒**每步结束自动补秒；**围棋读秒**在主时间归零后进入多次倒数，时间内按下会重置当前读秒。",
+    "guideReset": "为防误触，**长按重置键**或 **3.5 秒内连按两次**才会归零。",
+    "guideKeys": "键盘快捷：**空格／Enter** 换手，**Q／P** 或**方向键**按各自棋钟，**Esc** 暂停，**M** 静音，**?** 打开帮助。",
+    "guideLimits": "**静音开关／切到后台**可能会消音或释放屏幕常亮，开局前可先点**试听按键声**确认。",
+    "runtimeError": "发生未预期的错误。",
+    "resetReload": "重置并重新加载",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "clockAria": "棋钟"
+  },
+  "ja": {
+    "appName": "対局時計",
+    "white": "先手",
+    "black": "後手",
+    "movesShort": "手",
+    "stateReady": "押して相手を開始",
+    "stateRunning": "計測中",
+    "statePaused": "一時停止",
+    "stateByoyomi": "秒読み",
+    "stateFlag": "時間切れ",
+    "timeControl": "持ち時間設定",
+    "presetChess": "チェス・フィッシャー",
+    "presetGo": "囲碁・秒読み",
+    "presetBullet": "超早指し",
+    "presetBlitz": "早指し",
+    "presetRapid": "ラピッド",
+    "presetClassical": "長時間",
+    "presetGoFast": "早碁",
+    "presetGoStd": "秒読み",
+    "customTitle": "カスタム",
+    "modeLabel": "方式",
+    "modeFischer": "フィッシャー（+秒）",
+    "modeByoyomi": "秒読み（回×秒）",
+    "minutesLabel": "分",
+    "secondsLabel": "秒",
+    "incrementLabel": "加算（秒）",
+    "periodsLabel": "回数",
+    "periodSecLabel": "1回の秒数",
+    "asymmetricLabel": "後手の持ち時間を別にする",
+    "blackMinLabel": "後手・分",
+    "blackSecLabel": "後手・秒",
+    "applyStart": "適用してリセット",
+    "invalidTime": "正の持ち時間または有効な秒読みを入力してください。",
+    "start": "開始",
+    "pause": "一時停止",
+    "reset": "リセット",
+    "tapAgainReset": "もう一度押してリセット",
+    "resetDone": "リセットしました",
+    "flipLabel": "上段を180°反転",
+    "swapLabel": "先手・後手を入替",
+    "swappedToast": "先手・後手を入れ替えました",
+    "adjustMinus": "10秒減らす",
+    "adjustPlus": "10秒増やす",
+    "soundToggleLabel": "クリック音を切替",
+    "sharePreset": "持ち時間設定を共有",
+    "shareHint": "現在の持ち時間設定リンクをコピーします。",
+    "linkCopied": "設定リンクをコピーしました",
+    "copyFallback": "コピーできませんでした",
+    "settingsTitle": "環境設定",
+    "soundLabel": "メカニカルクリック音",
+    "toneLabel": "音色",
+    "toneMechanical": "メカニカル",
+    "toneWood": "ウッド",
+    "testSound": "音をテスト",
+    "wakeLockLabel": "計測中は画面を消灯しない",
+    "wakeActive": "画面スリープ防止中",
+    "wakeIdle": "計測開始で自動的に有効になります。",
+    "wakeUnsupported": "このブラウザはスリープ防止に非対応です。",
+    "tenthsLabel": "20秒未満は0.1秒表示",
+    "guideTitle": "使い方",
+    "guideStart": "盤の横に置きます。**どちらかの面を押す**と相手の計測が始まります。中央の**開始ボタン**でも始められます。",
+    "guideFlip": "**180°反転**ボタンで向かい合う対局者が読みやすくなります。",
+    "guideModes": "**フィッシャー**は着手ごとに加算します。**秒読み**は持ち時間終了後に残り回数を消費します。",
+    "guideReset": "誤操作防止のため、**リセット長押し**または **3.5秒以内に2回押し**で戻します。",
+    "guideKeys": "キー：**Space/Enter** 切替、**Q/P**・**矢印** 各面、**Esc** 停止、**M** 消音、**?** ヘルプ。",
+    "guideLimits": "**マナーモード・背景タブ**では音やスリープ防止が止まる場合があります。",
+    "runtimeError": "エラーが発生しました。",
+    "resetReload": "初期化して再読込",
+    "moreApps": "TaiOne の他のアプリを見る ↗",
+    "clockAria": "時計"
+  },
+  "ko": {
+    "appName": "대국 시계",
+    "white": "백",
+    "black": "흑",
+    "movesShort": "수",
+    "stateReady": "눌러서 상대 시작",
+    "stateRunning": "진행 중",
+    "statePaused": "일시정지",
+    "stateByoyomi": "초읽기",
+    "stateFlag": "시간 초과",
+    "timeControl": "시간 설정",
+    "presetChess": "체스 · 피셔",
+    "presetGo": "바둑 · 초읽기",
+    "presetBullet": "불릿",
+    "presetBlitz": "블리츠",
+    "presetRapid": "래피드",
+    "presetClassical": "클래식",
+    "presetGoFast": "속기",
+    "presetGoStd": "초읽기",
+    "customTitle": "직접 설정",
+    "modeLabel": "방식",
+    "modeFischer": "피셔 (+초)",
+    "modeByoyomi": "초읽기 (회×초)",
+    "minutesLabel": "분",
+    "secondsLabel": "초",
+    "incrementLabel": "추가(초)",
+    "periodsLabel": "횟수",
+    "periodSecLabel": "초/회",
+    "asymmetricLabel": "흑 시간 별도 설정",
+    "blackMinLabel": "흑 분",
+    "blackSecLabel": "흑 초",
+    "applyStart": "적용 및 초기화",
+    "invalidTime": "0보다 큰 시간 또는 올바른 초읽기를 입력하세요.",
+    "start": "시작",
+    "pause": "일시정지",
+    "reset": "초기화",
+    "tapAgainReset": "한 번 더 눌러 초기화",
+    "resetDone": "초기화되었습니다",
+    "flipLabel": "상단 180° 회전",
+    "swapLabel": "흑·백 자리 바꾸기",
+    "swappedToast": "흑·백이 바뀌었습니다",
+    "adjustMinus": "10초 빼기",
+    "adjustPlus": "10초 더하기",
+    "soundToggleLabel": "소리 켜기/끄기",
+    "sharePreset": "시간 설정 공유",
+    "shareHint": "현재 시간 설정 링크를 복사합니다.",
+    "linkCopied": "링크가 복사되었습니다",
+    "copyFallback": "복사에 실패했습니다",
+    "settingsTitle": "환경설정",
+    "soundLabel": "기계식 클릭음",
+    "toneLabel": "음색",
+    "toneMechanical": "기계식 스위치",
+    "toneWood": "부드러운 나무",
+    "testSound": "소리 테스트",
+    "wakeLockLabel": "진행 중 화면 꺼짐 방지",
+    "wakeActive": "화면 유지 중",
+    "wakeIdle": "진행 중에 자동 적용됩니다.",
+    "wakeUnsupported": "이 브라우저에서는 화면 유지를 지원하지 않습니다.",
+    "tenthsLabel": "20초 미만 0.1초 표시",
+    "guideTitle": "사용법",
+    "guideStart": "보드 옆에 두세요. **한쪽 버튼을 누르면** 상대 시간이 시작됩니다.",
+    "guideFlip": "**180° 회전**으로 마주 본 상대가 똑바로 볼 수 있습니다.",
+    "guideModes": "**피셔**는 매수마다 초가 더해지고, **초읽기**는 기본 시간 종료 후 횟수를 유지하며 셉니다.",
+    "guideReset": "실수 방지를 위해 **길게 누르거나** **3.5초 안에 두 번** 누르세요.",
+    "guideKeys": "단축키: **Space/Enter** 전환, **Q/P** 또는 **방향키**, **Esc** 일시정지, **M** 음소거, **?** 도움말.",
+    "guideLimits": "**무음 모드·백그라운드 탭**에서는 소리와 화면 유지가 제한될 수 있습니다.",
+    "runtimeError": "오류가 발생했습니다.",
+    "resetReload": "초기화 및 새로고침",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "clockAria": "시계"
+  },
+  "es": {
+    "appName": "Reloj de ajedrez",
+    "white": "Blancas",
+    "black": "Negras",
+    "movesShort": "J",
+    "stateReady": "Toca para iniciar al rival",
+    "stateRunning": "En marcha",
+    "statePaused": "En pausa",
+    "stateByoyomi": "Byo-yomi",
+    "stateFlag": "Tiempo agotado",
+    "timeControl": "Control de tiempo",
+    "presetChess": "Ajedrez · Fischer",
+    "presetGo": "Go · Byo-yomi",
+    "presetBullet": "Bala",
+    "presetBlitz": "Relámpago",
+    "presetRapid": "Rápida",
+    "presetClassical": "Clásica",
+    "presetGoFast": "Go rápido",
+    "presetGoStd": "Byo-yomi",
+    "customTitle": "Personalizado",
+    "modeLabel": "Modo",
+    "modeFischer": "Fischer (+seg)",
+    "modeByoyomi": "Byo-yomi (periodos)",
+    "minutesLabel": "Minutos",
+    "secondsLabel": "Segundos",
+    "incrementLabel": "Incremento (s)",
+    "periodsLabel": "Periodos",
+    "periodSecLabel": "Seg / periodo",
+    "asymmetricLabel": "Tiempo distinto para negras",
+    "blackMinLabel": "Min negras",
+    "blackSecLabel": "Seg negras",
+    "applyStart": "Aplicar y reiniciar",
+    "invalidTime": "Introduce un tiempo positivo o periodos válidos.",
+    "start": "Iniciar",
+    "pause": "Pausar",
+    "reset": "Reiniciar",
+    "tapAgainReset": "Toca otra vez para reiniciar",
+    "resetDone": "Reloj reiniciado",
+    "flipLabel": "Girar pantalla superior 180°",
+    "swapLabel": "Intercambiar blancas y negras",
+    "swappedToast": "Lados intercambiados",
+    "adjustMinus": "Restar 10 segundos",
+    "adjustPlus": "Sumar 10 segundos",
+    "soundToggleLabel": "Sonido",
+    "sharePreset": "Compartir control de tiempo",
+    "shareHint": "Copia un enlace con esta configuración.",
+    "linkCopied": "Enlace copiado",
+    "copyFallback": "No se pudo copiar el enlace",
+    "settingsTitle": "Preferencias",
+    "soundLabel": "Clic mecánico",
+    "toneLabel": "Tono",
+    "toneMechanical": "Interruptor mecánico",
+    "toneWood": "Madera suave",
+    "testSound": "Probar sonido",
+    "wakeLockLabel": "Mantener pantalla encendida",
+    "wakeActive": "Pantalla activa",
+    "wakeIdle": "Se activa al iniciar el reloj.",
+    "wakeUnsupported": "No compatible en este navegador.",
+    "tenthsLabel": "Mostrar décimas bajo 20 s",
+    "guideTitle": "Cómo usar",
+    "guideStart": "Coloca el dispositivo junto al tablero. **Toca cualquier lado** para iniciar el reloj del rival.",
+    "guideFlip": "Usa **180°** para invertir el lado superior en partidas cara a cara.",
+    "guideModes": "**Fischer** suma segundos por jugada. **Byo-yomi** reinicia el periodo si juegas antes de cero.",
+    "guideReset": "**Mantén pulsado** o **toca Reiniciar dos veces** en 3,5 s para evitar borrados accidentales.",
+    "guideKeys": "Teclas: **Espacio/Enter** cambia, **Q/P** o **flechas**, **Esc** pausa, **M** silencio, **?** ayuda.",
+    "guideLimits": "**Modo silencio o segundo plano** pueden silenciar el audio o desactivar Wake Lock.",
+    "runtimeError": "Algo salió mal.",
+    "resetReload": "Restablecer y recargar",
+    "moreApps": "Explorar otras apps de TaiOne ↗",
+    "clockAria": "reloj"
+  },
+  "pt": {
+    "appName": "Relógio de xadrez",
+    "white": "Brancas",
+    "black": "Pretas",
+    "movesShort": "L",
+    "stateReady": "Toque para iniciar o rival",
+    "stateRunning": "Rodando",
+    "statePaused": "Pausado",
+    "stateByoyomi": "Byo-yomi",
+    "stateFlag": "Tempo esgotado",
+    "timeControl": "Controle de tempo",
+    "presetChess": "Xadrez · Fischer",
+    "presetGo": "Go · Byo-yomi",
+    "presetBullet": "Bullet",
+    "presetBlitz": "Blitz",
+    "presetRapid": "Rápida",
+    "presetClassical": "Clássica",
+    "presetGoFast": "Go rápido",
+    "presetGoStd": "Byo-yomi",
+    "customTitle": "Personalizado",
+    "modeLabel": "Modo",
+    "modeFischer": "Fischer (+seg)",
+    "modeByoyomi": "Byo-yomi (períodos)",
+    "minutesLabel": "Minutos",
+    "secondsLabel": "Segundos",
+    "incrementLabel": "Acréscimo (s)",
+    "periodsLabel": "Períodos",
+    "periodSecLabel": "Seg / período",
+    "asymmetricLabel": "Tempo diferente para pretas",
+    "blackMinLabel": "Min pretas",
+    "blackSecLabel": "Seg pretas",
+    "applyStart": "Aplicar e zerar",
+    "invalidTime": "Informe um tempo positivo ou byo-yomi válido.",
+    "start": "Iniciar",
+    "pause": "Pausar",
+    "reset": "Zerar",
+    "tapAgainReset": "Toque novamente para zerar",
+    "resetDone": "Relógio zerado",
+    "flipLabel": "Girar topo 180°",
+    "swapLabel": "Trocar brancas e pretas",
+    "swappedToast": "Lados trocados",
+    "adjustMinus": "Subtrair 10 segundos",
+    "adjustPlus": "Adicionar 10 segundos",
+    "soundToggleLabel": "Som",
+    "sharePreset": "Compartilhar tempo",
+    "shareHint": "Copia um link com este controle de tempo.",
+    "linkCopied": "Link copiado",
+    "copyFallback": "Falha ao copiar link",
+    "settingsTitle": "Preferências",
+    "soundLabel": "Clique mecânico",
+    "toneLabel": "Timbre",
+    "toneMechanical": "Switch mecânico",
+    "toneWood": "Madeira suave",
+    "testSound": "Testar som",
+    "wakeLockLabel": "Manter tela ligada",
+    "wakeActive": "Tela ativa",
+    "wakeIdle": "Ativa enquanto o relógio roda.",
+    "wakeUnsupported": "Indisponível neste navegador.",
+    "tenthsLabel": "Mostrar décimos abaixo de 20 s",
+    "guideTitle": "Como usar",
+    "guideStart": "Coloque ao lado do tabuleiro. **Toque em um lado** para iniciar o tempo do adversário.",
+    "guideFlip": "Use **180°** para virar o mostrador superior frente a frente.",
+    "guideModes": "**Fischer** soma segundos por lance. **Byo-yomi** reinicia o período ao jogar antes do zero.",
+    "guideReset": "**Segure** ou **toque duas vezes em Zerar** em 3,5 s para evitar erros.",
+    "guideKeys": "Teclas: **Espaço/Enter**, **Q/P** ou **setas**, **Esc** pausa, **M** mudo, **?** ajuda.",
+    "guideLimits": "**Modo silencioso ou abas em segundo plano** podem afetar som e Wake Lock.",
+    "runtimeError": "Algo deu errado.",
+    "resetReload": "Redefinir e recarregar",
+    "moreApps": "Ver outros apps de TaiOne ↗",
+    "clockAria": "relógio"
+  },
+  "fr": {
+    "appName": "Pendule d’échecs",
+    "white": "Blancs",
+    "black": "Noirs",
+    "movesShort": "C",
+    "stateReady": "Appuyez pour lancer l’adversaire",
+    "stateRunning": "En cours",
+    "statePaused": "En pause",
+    "stateByoyomi": "Byo-yomi",
+    "stateFlag": "Temps écoulé",
+    "timeControl": "Cadence",
+    "presetChess": "Échecs · Fischer",
+    "presetGo": "Go · Byo-yomi",
+    "presetBullet": "Bullet",
+    "presetBlitz": "Blitz",
+    "presetRapid": "Rapide",
+    "presetClassical": "Classique",
+    "presetGoFast": "Go rapide",
+    "presetGoStd": "Byo-yomi",
+    "customTitle": "Personnalisé",
+    "modeLabel": "Mode",
+    "modeFischer": "Fischer (+sec)",
+    "modeByoyomi": "Byo-yomi (périodes)",
+    "minutesLabel": "Minutes",
+    "secondsLabel": "Secondes",
+    "incrementLabel": "Incrément (s)",
+    "periodsLabel": "Périodes",
+    "periodSecLabel": "Sec / période",
+    "asymmetricLabel": "Temps différent pour les noirs",
+    "blackMinLabel": "Min noirs",
+    "blackSecLabel": "Sec noirs",
+    "applyStart": "Appliquer et réinitialiser",
+    "invalidTime": "Entrez une durée positive ou un byo-yomi valide.",
+    "start": "Démarrer",
+    "pause": "Pause",
+    "reset": "Réinitialiser",
+    "tapAgainReset": "Appuyez encore pour réinitialiser",
+    "resetDone": "Pendule réinitialisée",
+    "flipLabel": "Pivoter le haut à 180°",
+    "swapLabel": "Inverser blancs et noirs",
+    "swappedToast": "Côtés inversés",
+    "adjustMinus": "Retirer 10 secondes",
+    "adjustPlus": "Ajouter 10 secondes",
+    "soundToggleLabel": "Son",
+    "sharePreset": "Partager la cadence",
+    "shareHint": "Copie un lien contenant cette cadence.",
+    "linkCopied": "Lien copié",
+    "copyFallback": "Échec de la copie",
+    "settingsTitle": "Préférences",
+    "soundLabel": "Clic mécanique",
+    "toneLabel": "Sonorité",
+    "toneMechanical": "Interrupteur mécanique",
+    "toneWood": "Bois doux",
+    "testSound": "Tester le son",
+    "wakeLockLabel": "Garder l’écran allumé",
+    "wakeActive": "Écran maintenu actif",
+    "wakeIdle": "Actif pendant le décompte.",
+    "wakeUnsupported": "Indisponible dans ce navigateur.",
+    "tenthsLabel": "Dixièmes sous 20 s",
+    "guideTitle": "Mode d’emploi",
+    "guideStart": "Posez l’appareil près de l’échiquier. **Touchez une touche** pour lancer le temps adverse.",
+    "guideFlip": "Le bouton **180°** retourne le cadran supérieur face à face.",
+    "guideModes": "**Fischer** ajoute des secondes à chaque coup. **Byo-yomi** réinitialise la période si vous jouez à temps.",
+    "guideReset": "**Maintenez** ou **touchez deux fois** Réinitialiser en 3,5 s.",
+    "guideKeys": "Clavier : **Espace/Entrée**, **Q/P** ou **flèches**, **Échap** pause, **M** muet, **?** aide.",
+    "guideLimits": "**Mode silencieux ou arrière-plan** peuvent couper le son ou l’écran actif.",
+    "runtimeError": "Une erreur est survenue.",
+    "resetReload": "Réinitialiser et recharger",
+    "moreApps": "Découvrir les autres apps de TaiOne ↗",
+    "clockAria": "pendule"
+  },
+  "de": {
+    "appName": "Schachuhr",
+    "white": "Weiß",
+    "black": "Schwarz",
+    "movesShort": "Z",
+    "stateReady": "Tippen zum Starten",
+    "stateRunning": "Läuft",
+    "statePaused": "Pausiert",
+    "stateByoyomi": "Byo-yomi",
+    "stateFlag": "Zeit abgelaufen",
+    "timeControl": "Bedenkzeit",
+    "presetChess": "Schach · Fischer",
+    "presetGo": "Go · Byo-yomi",
+    "presetBullet": "Bullet",
+    "presetBlitz": "Blitz",
+    "presetRapid": "Schnell",
+    "presetClassical": "Klassisch",
+    "presetGoFast": "Schnell-Go",
+    "presetGoStd": "Byo-yomi",
+    "customTitle": "Eigene Zeit",
+    "modeLabel": "Modus",
+    "modeFischer": "Fischer (+Sek)",
+    "modeByoyomi": "Byo-yomi (Perioden)",
+    "minutesLabel": "Minuten",
+    "secondsLabel": "Sekunden",
+    "incrementLabel": "Inkrement (s)",
+    "periodsLabel": "Perioden",
+    "periodSecLabel": "Sek / Periode",
+    "asymmetricLabel": "Eigene Zeit für Schwarz",
+    "blackMinLabel": "Schwarz Min",
+    "blackSecLabel": "Schwarz Sek",
+    "applyStart": "Übernehmen & zurücksetzen",
+    "invalidTime": "Bitte gültige Zeit oder Byo-yomi eingeben.",
+    "start": "Start",
+    "pause": "Pause",
+    "reset": "Zurücksetzen",
+    "tapAgainReset": "Nochmal tippen",
+    "resetDone": "Uhr zurückgesetzt",
+    "flipLabel": "Obere Anzeige um 180° drehen",
+    "swapLabel": "Weiß und Schwarz tauschen",
+    "swappedToast": "Seiten getauscht",
+    "adjustMinus": "10 Sekunden abziehen",
+    "adjustPlus": "10 Sekunden hinzufügen",
+    "soundToggleLabel": "Klickton",
+    "sharePreset": "Bedenkzeit teilen",
+    "shareHint": "Kopiert einen Link mit dieser Einstellung.",
+    "linkCopied": "Link kopiert",
+    "copyFallback": "Kopieren fehlgeschlagen",
+    "settingsTitle": "Einstellungen",
+    "soundLabel": "Mechanischer Klickton",
+    "toneLabel": "Klang",
+    "toneMechanical": "Mechanischer Schalter",
+    "toneWood": "Weiches Holz",
+    "testSound": "Klick testen",
+    "wakeLockLabel": "Bildschirm aktiv halten",
+    "wakeActive": "Bildschirm bleibt an",
+    "wakeIdle": "Aktiv während die Uhr läuft.",
+    "wakeUnsupported": "In diesem Browser nicht verfügbar.",
+    "tenthsLabel": "Zehntel unter 20 s",
+    "guideTitle": "Anleitung",
+    "guideStart": "Neben das Brett legen. **Eine Seite tippen** startet die gegnerische Zeit.",
+    "guideFlip": "Mit **180°** dreht sich die obere Uhr für das Spiel gegenüber.",
+    "guideModes": "**Fischer** addiert Sekunden pro Zug. **Byo-yomi** setzt die Periode bei rechtzeitigem Zug zurück.",
+    "guideReset": "**Gedrückt halten** oder **zweimal tippen** innerhalb von 3,5 s zum Zurücksetzen.",
+    "guideKeys": "Tasten: **Leertaste/Enter**, **Q/P** oder **Pfeile**, **Esc** Pause, **M** stumm, **?** Hilfe.",
+    "guideLimits": "**Stummschalter oder Hintergrund** können Ton und Wake Lock pausieren.",
+    "runtimeError": "Etwas ist schiefgelaufen.",
+    "resetReload": "Zurücksetzen & neu laden",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "clockAria": "Uhr"
+  },
+  "it": {
+    "appName": "Orologio scacchi",
+    "white": "Bianco",
+    "black": "Nero",
+    "movesShort": "M",
+    "stateReady": "Tocca per avviare l’avversario",
+    "stateRunning": "In corso",
+    "statePaused": "In pausa",
+    "stateByoyomi": "Byo-yomi",
+    "stateFlag": "Tempo scaduto",
+    "timeControl": "Cadenza",
+    "presetChess": "Scacchi · Fischer",
+    "presetGo": "Go · Byo-yomi",
+    "presetBullet": "Bullet",
+    "presetBlitz": "Blitz",
+    "presetRapid": "Rapida",
+    "presetClassical": "Classica",
+    "presetGoFast": "Go veloce",
+    "presetGoStd": "Byo-yomi",
+    "customTitle": "Personalizzata",
+    "modeLabel": "Modalità",
+    "modeFischer": "Fischer (+sec)",
+    "modeByoyomi": "Byo-yomi (periodi)",
+    "minutesLabel": "Minuti",
+    "secondsLabel": "Secondi",
+    "incrementLabel": "Incremento (s)",
+    "periodsLabel": "Periodi",
+    "periodSecLabel": "Sec / periodo",
+    "asymmetricLabel": "Tempo diverso per il Nero",
+    "blackMinLabel": "Min Nero",
+    "blackSecLabel": "Sec Nero",
+    "applyStart": "Applica e azzera",
+    "invalidTime": "Inserisci un tempo positivo o un byo-yomi valido.",
+    "start": "Avvia",
+    "pause": "Pausa",
+    "reset": "Azzera",
+    "tapAgainReset": "Tocca di nuovo per azzerare",
+    "resetDone": "Orologio azzerato",
+    "flipLabel": "Ruota in alto di 180°",
+    "swapLabel": "Scambia Bianco e Nero",
+    "swappedToast": "Lati scambiati",
+    "adjustMinus": "Togli 10 secondi",
+    "adjustPlus": "Aggiungi 10 secondi",
+    "soundToggleLabel": "Suono",
+    "sharePreset": "Condividi cadenza",
+    "shareHint": "Copia un link con questa cadenza.",
+    "linkCopied": "Link copiato",
+    "copyFallback": "Copia non riuscita",
+    "settingsTitle": "Preferenze",
+    "soundLabel": "Clic meccanico",
+    "toneLabel": "Suono",
+    "toneMechanical": "Interruttore meccanico",
+    "toneWood": "Legno morbido",
+    "testSound": "Prova suono",
+    "wakeLockLabel": "Tieni lo schermo acceso",
+    "wakeActive": "Schermo attivo",
+    "wakeIdle": "Attivo mentre il tempo scorre.",
+    "wakeUnsupported": "Non supportato da questo browser.",
+    "tenthsLabel": "Decimi sotto i 20 s",
+    "guideTitle": "Come si usa",
+    "guideStart": "Appoggialo accanto alla scacchiera. **Tocca un lato** per avviare il tempo dell’avversario.",
+    "guideFlip": "Usa **180°** per capovolgere il quadrante superiore.",
+    "guideModes": "**Fischer** aggiunge secondi a ogni mossa. **Byo-yomi** azzera il periodo corrente se giochi in tempo.",
+    "guideReset": "**Tieni premuto** o **tocca due volte** Azzera entro 3,5 s.",
+    "guideKeys": "Tasti: **Spazio/Invio**, **Q/P** o **frecce**, **Esc** pausa, **M** muto, **?** guida.",
+    "guideLimits": "**Modalità silenziosa o schede in background** possono limitare audio e Wake Lock.",
+    "runtimeError": "Qualcosa è andato storto.",
+    "resetReload": "Ripristina e ricarica",
+    "moreApps": "Scopri le altre app di TaiOne ↗",
+    "clockAria": "orologio"
+  },
+  "ru": {
+    "appName": "Шахматные часы",
+    "white": "Белые",
+    "black": "Чёрные",
+    "movesShort": "Х",
+    "stateReady": "Нажмите для старта",
+    "stateRunning": "Идёт время",
+    "statePaused": "Пауза",
+    "stateByoyomi": "Бё-ёми",
+    "stateFlag": "Время вышло",
+    "timeControl": "Контроль времени",
+    "presetChess": "Шахматы · Фишер",
+    "presetGo": "Го · Бё-ёми",
+    "presetBullet": "Пуля",
+    "presetBlitz": "Блиц",
+    "presetRapid": "Рапид",
+    "presetClassical": "Классика",
+    "presetGoFast": "Быстрое го",
+    "presetGoStd": "Бё-ёми",
+    "customTitle": "Свой контроль",
+    "modeLabel": "Режим",
+    "modeFischer": "Фишер (+сек)",
+    "modeByoyomi": "Бё-ёми (периоды)",
+    "minutesLabel": "Минуты",
+    "secondsLabel": "Секунды",
+    "incrementLabel": "Добавка (с)",
+    "periodsLabel": "Периоды",
+    "periodSecLabel": "Сек / период",
+    "asymmetricLabel": "Другое время для чёрных",
+    "blackMinLabel": "Мин чёрные",
+    "blackSecLabel": "Сек чёрные",
+    "applyStart": "Применить и сбросить",
+    "invalidTime": "Укажите положительное время или бё-ёми.",
+    "start": "Старт",
+    "pause": "Пауза",
+    "reset": "Сброс",
+    "tapAgainReset": "Нажмите ещё раз",
+    "resetDone": "Часы сброшены",
+    "flipLabel": "Перевернуть верх на 180°",
+    "swapLabel": "Поменять белых и чёрных",
+    "swappedToast": "Стороны поменялись",
+    "adjustMinus": "Убавить 10 секунд",
+    "adjustPlus": "Добавить 10 секунд",
+    "soundToggleLabel": "Звук",
+    "sharePreset": "Поделиться контролем",
+    "shareHint": "Копирует ссылку с текущей настройкой.",
+    "linkCopied": "Ссылка скопирована",
+    "copyFallback": "Не удалось скопировать",
+    "settingsTitle": "Настройки",
+    "soundLabel": "Механический щелчок",
+    "toneLabel": "Тембр",
+    "toneMechanical": "Механический переключатель",
+    "toneWood": "Мягкое дерево",
+    "testSound": "Проверить звук",
+    "wakeLockLabel": "Не гасить экран во время игры",
+    "wakeActive": "Экран удерживается",
+    "wakeIdle": "Включается во время хода.",
+    "wakeUnsupported": "Не поддерживается браузером.",
+    "tenthsLabel": "Десятые ниже 20 с",
+    "guideTitle": "Как пользоваться",
+    "guideStart": "Положите рядом с доской. **Нажмите любую кнопку**, чтобы запустить время соперника.",
+    "guideFlip": "Кнопка **180°** переворачивает верхнее табло для игры друг напротив друга.",
+    "guideModes": "**Фишер** добавляет секунды после хода. **Бё-ёми** сбрасывает текущий период при своевременном нажатии.",
+    "guideReset": "**Удерживайте** или **нажмите Сброс дважды** за 3,5 с.",
+    "guideKeys": "Клавиши: **Пробел/Enter**, **Q/P** или **стрелки**, **Esc** пауза, **M** звук, **?** справка.",
+    "guideLimits": "**Беззвучный режим или фон** могут заглушить звук или отключить Wake Lock.",
+    "runtimeError": "Произошла ошибка.",
+    "resetReload": "Сбросить и обновить",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "clockAria": "часы"
+  },
+  "tr": {
+    "appName": "Satranç saati",
+    "white": "Beyaz",
+    "black": "Siyah",
+    "movesShort": "H",
+    "stateReady": "Rakibi başlatmak için dokun",
+    "stateRunning": "Çalışıyor",
+    "statePaused": "Duraklatıldı",
+    "stateByoyomi": "Byo-yomi",
+    "stateFlag": "Süre bitti",
+    "timeControl": "Zaman kontrolü",
+    "presetChess": "Satranç · Fischer",
+    "presetGo": "Go · Byo-yomi",
+    "presetBullet": "Kurşun",
+    "presetBlitz": "Yıldırım",
+    "presetRapid": "Hızlı",
+    "presetClassical": "Klasik",
+    "presetGoFast": "Hızlı Go",
+    "presetGoStd": "Byo-yomi",
+    "customTitle": "Özel",
+    "modeLabel": "Mod",
+    "modeFischer": "Fischer (+sn)",
+    "modeByoyomi": "Byo-yomi (periyot)",
+    "minutesLabel": "Dakika",
+    "secondsLabel": "Saniye",
+    "incrementLabel": "Artırım (sn)",
+    "periodsLabel": "Periyot",
+    "periodSecLabel": "Sn / periyot",
+    "asymmetricLabel": "Siyah için farklı süre",
+    "blackMinLabel": "Siyah dk",
+    "blackSecLabel": "Siyah sn",
+    "applyStart": "Uygula ve sıfırla",
+    "invalidTime": "Pozitif bir süre veya geçerli byo-yomi girin.",
+    "start": "Başlat",
+    "pause": "Duraklat",
+    "reset": "Sıfırla",
+    "tapAgainReset": "Sıfırlamak için tekrar dokun",
+    "resetDone": "Saat sıfırlandı",
+    "flipLabel": "Üst ekranı 180° çevir",
+    "swapLabel": "Beyaz ve Siyahı değiştir",
+    "swappedToast": "Taraflar değiştirildi",
+    "adjustMinus": "10 saniye çıkar",
+    "adjustPlus": "10 saniye ekle",
+    "soundToggleLabel": "Ses",
+    "sharePreset": "Süre ayarını paylaş",
+    "shareHint": "Bu ayarın bağlantısını kopyalar.",
+    "linkCopied": "Bağlantı kopyalandı",
+    "copyFallback": "Kopyalanamadı",
+    "settingsTitle": "Tercihler",
+    "soundLabel": "Mekanik tıklama sesi",
+    "toneLabel": "Ses tonu",
+    "toneMechanical": "Mekanik anahtar",
+    "toneWood": "Yumuşak ahşap",
+    "testSound": "Sesi dene",
+    "wakeLockLabel": "Ekranı açık tut",
+    "wakeActive": "Ekran açık tutuluyor",
+    "wakeIdle": "Saat çalışırken etkinleşir.",
+    "wakeUnsupported": "Bu tarayıcıda desteklenmiyor.",
+    "tenthsLabel": "20 sn altında onda bir göster",
+    "guideTitle": "Kullanım",
+    "guideStart": "Tahtanın yanına koyun. **Bir tarafa dokunarak** rakibin süresini başlatın.",
+    "guideFlip": "Karşılıklı oyun için **180°** ile üst ekranı çevirin.",
+    "guideModes": "**Fischer** her hamleden sonra saniye ekler. **Byo-yomi** zamanında basınca periyodu sıfırlar.",
+    "guideReset": "Yanlışlıkla sıfırlamamak için **basılı tutun** veya 3,5 sn içinde **iki kez dokunun**.",
+    "guideKeys": "Tuşlar: **Boşluk/Enter**, **Q/P** veya **oklar**, **Esc** duraklat, **M** sessiz, **?** yardım.",
+    "guideLimits": "**Sessiz anahtarı veya arka plan sekmeleri** sesi ya da ekran kilidini durdurabilir.",
+    "runtimeError": "Bir hata oluştu.",
+    "resetReload": "Sıfırla ve yenile",
+    "moreApps": "TaiOne’ın diğer uygulamaları ↗",
+    "clockAria": "saat"
+  },
+  "ar": {
+    "appName": "ساعة الشطرنج",
+    "white": "الأبيض",
+    "black": "الأسود",
+    "movesShort": "ن",
+    "stateReady": "اضغط لبدء وقت المنافس",
+    "stateRunning": "جارٍ العد",
+    "statePaused": "متوقف مؤقتًا",
+    "stateByoyomi": "بيو-يومي",
+    "stateFlag": "انتهى الوقت",
+    "timeControl": "ضبط الوقت",
+    "presetChess": "شطرنج · فيشر",
+    "presetGo": "غو · بيو-يومي",
+    "presetBullet": "خاطف جدًا",
+    "presetBlitz": "بليتز",
+    "presetRapid": "سريع",
+    "presetClassical": "كلاسيكي",
+    "presetGoFast": "غو سريع",
+    "presetGoStd": "بيو-يومي",
+    "customTitle": "مخصص",
+    "modeLabel": "الوضع",
+    "modeFischer": "فيشر (+ث)",
+    "modeByoyomi": "بيو-يومي (فترات)",
+    "minutesLabel": "دقائق",
+    "secondsLabel": "ثوانٍ",
+    "incrementLabel": "زيادة (ث)",
+    "periodsLabel": "الفترات",
+    "periodSecLabel": "ث / فترة",
+    "asymmetricLabel": "وقت مختلف للأسود",
+    "blackMinLabel": "دقائق الأسود",
+    "blackSecLabel": "ثواني الأسود",
+    "applyStart": "تطبيق وإعادة ضبط",
+    "invalidTime": "أدخل وقتًا موجبًا أو إعدادًا صحيحًا.",
+    "start": "بدء",
+    "pause": "إيقاف مؤقت",
+    "reset": "إعادة ضبط",
+    "tapAgainReset": "اضغط مرة أخرى",
+    "resetDone": "تمت إعادة ضبط الساعة",
+    "flipLabel": "قلب العرض العلوي 180°",
+    "swapLabel": "تبديل الأبيض والأسود",
+    "swappedToast": "تم تبديل الجانبين",
+    "adjustMinus": "إنقاص 10 ثوانٍ",
+    "adjustPlus": "إضافة 10 ثوانٍ",
+    "soundToggleLabel": "الصوت",
+    "sharePreset": "مشاركة ضبط الوقت",
+    "shareHint": "ينسخ رابطًا يحتوي على إعداد الوقت الحالي.",
+    "linkCopied": "تم نسخ الرابط",
+    "copyFallback": "تعذّر النسخ",
+    "settingsTitle": "التفضيلات",
+    "soundLabel": "صوت نقرة ميكانيكية",
+    "toneLabel": "النغمة",
+    "toneMechanical": "مفتاح ميكانيكي",
+    "toneWood": "خشب ناعم",
+    "testSound": "اختبار الصوت",
+    "wakeLockLabel": "إبقاء الشاشة مضاءة",
+    "wakeActive": "قفل الاستيقاظ نشط",
+    "wakeIdle": "يُفعَّل أثناء تشغيل الساعة.",
+    "wakeUnsupported": "غير مدعوم في هذا المتصفح.",
+    "tenthsLabel": "إظهار الأعشار تحت 20 ث",
+    "guideTitle": "طريقة الاستخدام",
+    "guideStart": "ضع الجهاز بجانب الرقعة. **اضغط على أي جانب** لبدء وقت المنافس.",
+    "guideFlip": "استخدم **180°** لقلب الساعة العلوية للعب وجهاً لوجه.",
+    "guideModes": "**فيشر** يضيف ثواني بعد كل نقلة. **بيو-يومي** يعيد الفترة الحالية عند الضغط في الوقت.",
+    "guideReset": "**اضغط مطولًا** أو **مرتين** خلال 3.5 ث لإعادة الضبط بأمان.",
+    "guideKeys": "المفاتيح: **مسافة/Enter** للتبديل، **Q/P** أو **الأسهم**، **Esc** إيقاف، **M** كتم.",
+    "guideLimits": "**الوضع الصامت أو الخلفية** قد يكتم الصوت أو يوقف إبقاء الشاشة.",
+    "runtimeError": "حدث خطأ ما.",
+    "resetReload": "إعادة تعيين وتحميل",
+    "moreApps": "تطبيقات TaiOne الأخرى ↗",
+    "clockAria": "ساعة"
+  },
+  "hi": {
+    "appName": "शतरंज घड़ी",
+    "white": "सफ़ेद",
+    "black": "काला",
+    "movesShort": "चा",
+    "stateReady": "विरोधी का समय शुरू करने के लिए दबाएँ",
+    "stateRunning": "चल रहा है",
+    "statePaused": "रुका हुआ",
+    "stateByoyomi": "ब्यो-योमी",
+    "stateFlag": "समय समाप्त",
+    "timeControl": "समय नियंत्रण",
+    "presetChess": "शतरंज · फिशर",
+    "presetGo": "गो · ब्यो-योमी",
+    "presetBullet": "बुलेट",
+    "presetBlitz": "ब्लिट्ज़",
+    "presetRapid": "रैपिड",
+    "presetClassical": "क्लासिकल",
+    "presetGoFast": "तेज़ गो",
+    "presetGoStd": "ब्यो-योमी",
+    "customTitle": "कस्टम",
+    "modeLabel": "मोड",
+    "modeFischer": "फिशर (+से.)",
+    "modeByoyomi": "ब्यो-योमी (अवधि)",
+    "minutesLabel": "मिनट",
+    "secondsLabel": "सेकंड",
+    "incrementLabel": "अतिरिक्त (से.)",
+    "periodsLabel": "अवधियाँ",
+    "periodSecLabel": "से. / अवधि",
+    "asymmetricLabel": "काले के लिए अलग समय",
+    "blackMinLabel": "काला मिनट",
+    "blackSecLabel": "काला सेकंड",
+    "applyStart": "लागू करें व रीसेट करें",
+    "invalidTime": "सही समय या ब्यो-योमी सेटिंग दर्ज करें।",
+    "start": "शुरू",
+    "pause": "रोकें",
+    "reset": "रीसेट",
+    "tapAgainReset": "दोबारा दबाएँ",
+    "resetDone": "घड़ी रीसेट हो गई",
+    "flipLabel": "ऊपरी घड़ी 180° पलटें",
+    "swapLabel": "सफ़ेद और काला बदलें",
+    "swappedToast": "पक्ष बदल दिए गए",
+    "adjustMinus": "10 सेकंड घटाएँ",
+    "adjustPlus": "10 सेकंड जोड़ें",
+    "soundToggleLabel": "ध्वनि",
+    "sharePreset": "समय सेटिंग साझा करें",
+    "shareHint": "मौजूदा समय सेटिंग का लिंक कॉपी करता है।",
+    "linkCopied": "लिंक कॉपी हुआ",
+    "copyFallback": "कॉपी नहीं हो सका",
+    "settingsTitle": "प्राथमिकताएँ",
+    "soundLabel": "मैकेनिकल क्लिक ध्वनि",
+    "toneLabel": "ध्वनि प्रकार",
+    "toneMechanical": "मैकेनिकल स्विच",
+    "toneWood": "हल्की लकड़ी",
+    "testSound": "ध्वनि जाँचें",
+    "wakeLockLabel": "स्क्रीन चालू रखें",
+    "wakeActive": "स्क्रीन सक्रिय है",
+    "wakeIdle": "घड़ी चलते समय सक्रिय रहता है।",
+    "wakeUnsupported": "इस ब्राउज़र में उपलब्ध नहीं।",
+    "tenthsLabel": "20 से. से कम पर दसवाँ भाग दिखाएँ",
+    "guideTitle": "कैसे उपयोग करें",
+    "guideStart": "बोर्ड के पास रखें। **किसी भी तरफ दबाएँ** और विरोधी की घड़ी शुरू हो जाएगी।",
+    "guideFlip": "आमने-सामने खेलने के लिए **180°** से ऊपरी घड़ी पलटें।",
+    "guideModes": "**फिशर** हर चाल पर सेकंड जोड़ता है। **ब्यो-योमी** समय पर दबाने पर मौजूदा अवधि रीसेट करता है।",
+    "guideReset": "गलती से रीसेट रोकने हेतु **दबाकर रखें** या 3.5 से. में **दो बार दबाएँ**।",
+    "guideKeys": "कीबोर्ड: **Space/Enter**, **Q/P** या **तीर**, **Esc** रोकें, **M** म्यूट।",
+    "guideLimits": "**साइलेंट मोड या बैकग्राउंड टैब** ध्वनि या वेक लॉक रोक सकते हैं।",
+    "runtimeError": "कुछ गलत हो गया।",
+    "resetReload": "रीसेट व रीलोड",
+    "moreApps": "TaiOne के अन्य ऐप देखें ↗",
+    "clockAria": "घड़ी"
+  },
+  "bn": {
+    "appName": "দাবা ঘড়ি",
+    "white": "সাদা",
+    "black": "কালো",
+    "movesShort": "চা",
+    "stateReady": "প্রতিপক্ষের সময় শুরু করতে চাপুন",
+    "stateRunning": "চলছে",
+    "statePaused": "বিরতি",
+    "stateByoyomi": "বিয়ো-ইয়োমি",
+    "stateFlag": "সময় শেষ",
+    "timeControl": "সময় নিয়ন্ত্রণ",
+    "presetChess": "দাবা · ফিশার",
+    "presetGo": "গো · বিয়ো-ইয়োমি",
+    "presetBullet": "বুলেট",
+    "presetBlitz": "ব্লিটজ",
+    "presetRapid": "র‌্যাপিড",
+    "presetClassical": "ক্লাসিক্যাল",
+    "presetGoFast": "দ্রুত গো",
+    "presetGoStd": "বিয়ো-ইয়োমি",
+    "customTitle": "কাস্টম",
+    "modeLabel": "মোড",
+    "modeFischer": "ফিশার (+সে.)",
+    "modeByoyomi": "বিয়ো-ইয়োমি",
+    "minutesLabel": "মিনিট",
+    "secondsLabel": "সেকেন্ড",
+    "incrementLabel": "যোগ (সে.)",
+    "periodsLabel": "পর্যায়",
+    "periodSecLabel": "সে. / পর্যায়",
+    "asymmetricLabel": "কালোর জন্য আলাদা সময়",
+    "blackMinLabel": "কালো মিনিট",
+    "blackSecLabel": "কালো সেকেন্ড",
+    "applyStart": "প্রয়োগ ও রিসেট",
+    "invalidTime": "সঠিক সময় বা বিয়ো-ইয়োমি লিখুন।",
+    "start": "শুরু",
+    "pause": "বিরতি",
+    "reset": "রিসেট",
+    "tapAgainReset": "আবার চাপুন",
+    "resetDone": "ঘড়ি রিসেট হয়েছে",
+    "flipLabel": "উপরের ঘড়ি ১৮০° ঘোরান",
+    "swapLabel": "সাদা ও কালো অদলবদল করুন",
+    "swappedToast": "পাশ অদলবদল হয়েছে",
+    "adjustMinus": "১০ সেকেন্ড কমান",
+    "adjustPlus": "১০ সেকেন্ড যোগ করুন",
+    "soundToggleLabel": "শব্দ",
+    "sharePreset": "সময় সেটিং শেয়ার করুন",
+    "shareHint": "বর্তমান সময় সেটিংয়ের লিংক কপি করে।",
+    "linkCopied": "লিংক কপি হয়েছে",
+    "copyFallback": "কপি করা যায়নি",
+    "settingsTitle": "পছন্দ",
+    "soundLabel": "মেকানিক্যাল ক্লিক শব্দ",
+    "toneLabel": "শব্দের ধরন",
+    "toneMechanical": "মেকানিক্যাল সুইচ",
+    "toneWood": "নরম কাঠ",
+    "testSound": "শব্দ পরীক্ষা",
+    "wakeLockLabel": "স্ক্রিন চালু রাখুন",
+    "wakeActive": "স্ক্রিন চালু আছে",
+    "wakeIdle": "ঘড়ি চলার সময় সক্রিয় হয়।",
+    "wakeUnsupported": "এই ব্রাউজারে সমর্থিত নয়।",
+    "tenthsLabel": "২০ সেকেন্ডের নিচে দশমাংশ দেখান",
+    "guideTitle": "ব্যবহারবিধি",
+    "guideStart": "বোর্ডের পাশে রাখুন। **যেকোনো পাশে চাপলে** প্রতিপক্ষের সময় শুরু হবে।",
+    "guideFlip": "মুখোমুখি খেলার জন্য **১৮০°** দিয়ে উপরের ঘড়ি উল্টে দিন।",
+    "guideModes": "**ফিশার** প্রতি চালে সেকেন্ড যোগ করে। **বিয়ো-ইয়োমি** সময়মতো চাপলে পর্যায় রিসেট হয়।",
+    "guideReset": "ভুল এড়াতে **চেপে ধরুন** বা ৩.৫ সেকেন্ডে **দুইবার চাপুন**।",
+    "guideKeys": "কিবোর্ড: **Space/Enter**, **Q/P** বা **তীর**, **Esc** বিরতি, **M** নীরব।",
+    "guideLimits": "**সাইলেন্ট মোড বা ব্যাকগ্রাউন্ড ট্যাবে** শব্দ বা স্ক্রিন লক বন্ধ হতে পারে।",
+    "runtimeError": "একটি ত্রুটি ঘটেছে।",
+    "resetReload": "রিসেট ও রিলোড",
+    "moreApps": "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗",
+    "clockAria": "ঘড়ি"
+  },
+  "id": {
+    "appName": "Jam Catur",
+    "white": "Putih",
+    "black": "Hitam",
+    "movesShort": "L",
+    "stateReady": "Ketuk untuk mulai lawan",
+    "stateRunning": "Berjalan",
+    "statePaused": "Dijeda",
+    "stateByoyomi": "Byo-yomi",
+    "stateFlag": "Waktu habis",
+    "timeControl": "Kontrol waktu",
+    "presetChess": "Catur · Fischer",
+    "presetGo": "Go · Byo-yomi",
+    "presetBullet": "Bullet",
+    "presetBlitz": "Blitz",
+    "presetRapid": "Cepat",
+    "presetClassical": "Klasik",
+    "presetGoFast": "Go cepat",
+    "presetGoStd": "Byo-yomi",
+    "customTitle": "Kustom",
+    "modeLabel": "Mode",
+    "modeFischer": "Fischer (+dtk)",
+    "modeByoyomi": "Byo-yomi (periode)",
+    "minutesLabel": "Menit",
+    "secondsLabel": "Detik",
+    "incrementLabel": "Tambahan (dtk)",
+    "periodsLabel": "Periode",
+    "periodSecLabel": "Dtk / periode",
+    "asymmetricLabel": "Waktu berbeda untuk Hitam",
+    "blackMinLabel": "Menit Hitam",
+    "blackSecLabel": "Detik Hitam",
+    "applyStart": "Terapkan & reset",
+    "invalidTime": "Masukkan waktu positif atau byo-yomi yang valid.",
+    "start": "Mulai",
+    "pause": "Jeda",
+    "reset": "Reset",
+    "tapAgainReset": "Ketuk lagi untuk reset",
+    "resetDone": "Jam direset",
+    "flipLabel": "Putar atas 180°",
+    "swapLabel": "Tukar Putih & Hitam",
+    "swappedToast": "Sisi ditukar",
+    "adjustMinus": "Kurangi 10 detik",
+    "adjustPlus": "Tambah 10 detik",
+    "soundToggleLabel": "Suara",
+    "sharePreset": "Bagikan kontrol waktu",
+    "shareHint": "Menyalin tautan dengan pengaturan waktu saat ini.",
+    "linkCopied": "Tautan disalin",
+    "copyFallback": "Gagal menyalin tautan",
+    "settingsTitle": "Preferensi",
+    "soundLabel": "Suara klik mekanis",
+    "toneLabel": "Nada klik",
+    "toneMechanical": "Sakelar mekanis",
+    "toneWood": "Kayu lembut",
+    "testSound": "Uji suara",
+    "wakeLockLabel": "Layar tetap menyala",
+    "wakeActive": "Layar dijaga aktif",
+    "wakeIdle": "Aktif saat jam berjalan.",
+    "wakeUnsupported": "Tidak tersedia di browser ini.",
+    "tenthsLabel": "Tampilkan persepuluh di bawah 20 dtk",
+    "guideTitle": "Cara pakai",
+    "guideStart": "Letakkan di samping papan. **Ketuk salah satu sisi** untuk memulai waktu lawan.",
+    "guideFlip": "Gunakan **180°** untuk membalik jam atas saat duduk berhadapan.",
+    "guideModes": "**Fischer** menambah detik tiap langkah. **Byo-yomi** mereset periode saat ditekan tepat waktu.",
+    "guideReset": "**Tahan** atau **ketuk dua kali** Reset dalam 3,5 dtk agar tidak terhapus.",
+    "guideKeys": "Tombol: **Spasi/Enter**, **Q/P** atau **panah**, **Esc** jeda, **M** bisu.",
+    "guideLimits": "**Mode senyap atau latar belakang** dapat membisukan suara atau melepas Wake Lock.",
+    "runtimeError": "Terjadi kesalahan.",
+    "resetReload": "Reset & muat ulang",
+    "moreApps": "Lihat aplikasi TaiOne lainnya ↗",
+    "clockAria": "jam"
+  },
+  "vi": {
+    "appName": "Đồng hồ cờ vua",
+    "white": "Trắng",
+    "black": "Đen",
+    "movesShort": "N",
+    "stateReady": "Chạm để bắt đầu đối thủ",
+    "stateRunning": "Đang chạy",
+    "statePaused": "Tạm dừng",
+    "stateByoyomi": "Đọc giây",
+    "stateFlag": "Hết giờ",
+    "timeControl": "Cài đặt thời gian",
+    "presetChess": "Cờ · Fischer",
+    "presetGo": "Cờ vây · Byo-yomi",
+    "presetBullet": "Chớp siêu tốc",
+    "presetBlitz": "Chớp",
+    "presetRapid": "Nhanh",
+    "presetClassical": "Tiêu chuẩn",
+    "presetGoFast": "Cờ vây nhanh",
+    "presetGoStd": "Byo-yomi",
+    "customTitle": "Tùy chỉnh",
+    "modeLabel": "Chế độ",
+    "modeFischer": "Fischer (+giây)",
+    "modeByoyomi": "Byo-yomi (lượt)",
+    "minutesLabel": "Phút",
+    "secondsLabel": "Giây",
+    "incrementLabel": "Cộng thêm (g)",
+    "periodsLabel": "Số lượt",
+    "periodSecLabel": "Giây / lượt",
+    "asymmetricLabel": "Thời gian riêng cho Đen",
+    "blackMinLabel": "Phút Đen",
+    "blackSecLabel": "Giây Đen",
+    "applyStart": "Áp dụng & đặt lại",
+    "invalidTime": "Nhập thời gian dương hoặc byo-yomi hợp lệ.",
+    "start": "Bắt đầu",
+    "pause": "Tạm dừng",
+    "reset": "Đặt lại",
+    "tapAgainReset": "Chạm lần nữa để đặt lại",
+    "resetDone": "Đã đặt lại đồng hồ",
+    "flipLabel": "Xoay mặt trên 180°",
+    "swapLabel": "Đổi bên Trắng và Đen",
+    "swappedToast": "Đã đổi bên",
+    "adjustMinus": "Giảm 10 giây",
+    "adjustPlus": "Thêm 10 giây",
+    "soundToggleLabel": "Âm thanh",
+    "sharePreset": "Chia sẻ thiết lập thời gian",
+    "shareHint": "Sao chép liên kết kèm cài đặt hiện tại.",
+    "linkCopied": "Đã sao chép liên kết",
+    "copyFallback": "Không thể sao chép",
+    "settingsTitle": "Tùy chọn",
+    "soundLabel": "Âm bấm cơ học",
+    "toneLabel": "Âm sắc",
+    "toneMechanical": "Công tắc cơ",
+    "toneWood": "Gỗ êm",
+    "testSound": "Thử âm thanh",
+    "wakeLockLabel": "Giữ màn hình sáng",
+    "wakeActive": "Đang giữ sáng màn hình",
+    "wakeIdle": "Tự bật khi đồng hồ chạy.",
+    "wakeUnsupported": "Trình duyệt không hỗ trợ.",
+    "tenthsLabel": "Hiện 0.1 giây dưới 20 giây",
+    "guideTitle": "Cách dùng",
+    "guideStart": "Đặt cạnh bàn cờ. **Chạm một bên** để chạy giờ đối thủ.",
+    "guideFlip": "Nhấn **180°** để đảo mặt trên khi ngồi đối diện.",
+    "guideModes": "**Fischer** cộng giây sau mỗi nước. **Byo-yomi** đặt lại lượt khi bấm kịp giờ.",
+    "guideReset": "**Giữ nút** hoặc **chạm hai lần** trong 3,5 giây để đặt lại an toàn.",
+    "guideKeys": "Phím: **Space/Enter**, **Q/P** hoặc **mũi tên**, **Esc** dừng, **M** tắt tiếng.",
+    "guideLimits": "**Chế độ im lặng hoặc chạy nền** có thể tắt tiếng hoặc giải phóng màn hình sáng.",
+    "runtimeError": "Đã xảy ra lỗi.",
+    "resetReload": "Đặt lại & tải lại",
+    "moreApps": "Xem ứng dụng khác của TaiOne ↗",
+    "clockAria": "đồng hồ"
+  },
+  "th": {
+    "appName": "นาฬิกาหมากรุก",
+    "white": "ขาว",
+    "black": "ดำ",
+    "movesShort": "ตา",
+    "stateReady": "แตะเพื่อเริ่มเวลาคู่แข่ง",
+    "stateRunning": "กำลังเดิน",
+    "statePaused": "หยุดชั่วคราว",
+    "stateByoyomi": "เบียวโยมิ",
+    "stateFlag": "หมดเวลา",
+    "timeControl": "ตั้งค่าเวลา",
+    "presetChess": "หมากรุก · ฟิชเชอร์",
+    "presetGo": "หมากล้อม · เบียวโยมิ",
+    "presetBullet": "บุลเล็ต",
+    "presetBlitz": "บลิตซ์",
+    "presetRapid": "แรพิด",
+    "presetClassical": "คลาสสิก",
+    "presetGoFast": "โกเร็ว",
+    "presetGoStd": "เบียวโยมิ",
+    "customTitle": "กำหนดเอง",
+    "modeLabel": "โหมด",
+    "modeFischer": "ฟิชเชอร์ (+วิ)",
+    "modeByoyomi": "เบียวโยมิ (ครั้ง)",
+    "minutesLabel": "นาที",
+    "secondsLabel": "วินาที",
+    "incrementLabel": "บวกเพิ่ม (วิ)",
+    "periodsLabel": "จำนวนครั้ง",
+    "periodSecLabel": "วิ / ครั้ง",
+    "asymmetricLabel": "ตั้งเวลาสีดำต่างกัน",
+    "blackMinLabel": "ดำ นาที",
+    "blackSecLabel": "ดำ วินาที",
+    "applyStart": "ใช้และรีเซ็ต",
+    "invalidTime": "กรุณาระบุเวลาหรือค่าเบียวโยมิที่ถูกต้อง",
+    "start": "เริ่ม",
+    "pause": "พัก",
+    "reset": "รีเซ็ต",
+    "tapAgainReset": "แตะอีกครั้งเพื่อรีเซ็ต",
+    "resetDone": "รีเซ็ตนาฬิกาแล้ว",
+    "flipLabel": "กลับด้านบน 180°",
+    "swapLabel": "สลับฝั่งขาวและดำ",
+    "swappedToast": "สลับฝั่งแล้ว",
+    "adjustMinus": "ลด 10 วินาที",
+    "adjustPlus": "เพิ่ม 10 วินาที",
+    "soundToggleLabel": "เสียง",
+    "sharePreset": "แชร์ตั้งค่าเวลา",
+    "shareHint": "คัดลอกลิงก์พร้อมตั้งค่าเวลาปัจจุบัน",
+    "linkCopied": "คัดลอกลิงก์แล้ว",
+    "copyFallback": "คัดลอกไม่สำเร็จ",
+    "settingsTitle": "การตั้งค่า",
+    "soundLabel": "เสียงคลิกแบบกลไก",
+    "toneLabel": "โทนเสียง",
+    "toneMechanical": "สวิตช์กลไก",
+    "toneWood": "ไม้ละมุน",
+    "testSound": "ทดสอบเสียง",
+    "wakeLockLabel": "เปิดหน้าจอค้างขณะจับเวลา",
+    "wakeActive": "ป้องกันหน้าจอดับอยู่",
+    "wakeIdle": "จะทำงานขณะกำลังจับเวลา",
+    "wakeUnsupported": "เบราว์เซอร์นี้ไม่รองรับ",
+    "tenthsLabel": "แสดงทศนิยมเมื่อต่ำกว่า 20 วิ",
+    "guideTitle": "วิธีใช้",
+    "guideStart": "วางข้างกระดาน **แตะฝั่งใดก็ได้** เพื่อเริ่มจับเวลาคู่แข่ง",
+    "guideFlip": "กด **180°** เพื่อกลับนาฬิกาด้านบนเมื่อนั่งตรงข้ามกัน",
+    "guideModes": "**ฟิชเชอร์** บวกวินาทีทุกตาเดิน **เบียวโยมิ** รีเซ็ตรอบปัจจุบันเมื่อกดทันเวลา",
+    "guideReset": "**กดค้าง** หรือ **แตะรีเซ็ต 2 ครั้ง** ภายใน 3.5 วินาทีเพื่อกันพลาด",
+    "guideKeys": "คีย์บอร์ด: **Space/Enter**, **Q/P** หรือ **ลูกศร**, **Esc** พัก, **M** ปิดเสียง",
+    "guideLimits": "**โหมดเงียบหรือสลับแท็บ** อาจทำให้เสียงหรือ Wake Lock หยุดทำงาน",
+    "runtimeError": "เกิดข้อผิดพลาด",
+    "resetReload": "รีเซ็ตและโหลดใหม่",
+    "moreApps": "ดูแอปอื่น ๆ ของ TaiOne ↗",
+    "clockAria": "นาฬิกา"
+  }
+};
+
+const messages = {};
+for (const code of Object.keys(baseMessages)) {
+  messages[code] = { ...baseMessages[code], ...clockMessages[code] };
+}
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure Web Audio mechanical click & chime synthesizer.
+// Zero silent audio oscillators or keep-alive loops (respects R020).
+const ClockAudio = (() => {
+  let ctx = null;
+  let noiseBuffer = null;
+
+  function ensureContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx) {
+      try {
+        ctx = new AudioCtx();
+      } catch {
+        return null;
+      }
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    if (!noiseBuffer && ctx) {
+      const length = Math.floor(ctx.sampleRate * 0.05);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (length * 0.16));
+      }
+      noiseBuffer = buffer;
+    }
+    return ctx;
+  }
+
+  function unlock() {
+    ensureContext();
+  }
+
+  function playClick(side = 0, tone = 'mechanical') {
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+    const pitchFactor = side === 0 ? 1.0 : 1.12;
+
+    if (tone === 'wood') {
+      // Soft wooden rocker tap (hollow box knock).
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(340 * pitchFactor, now);
+      osc.frequency.exponentialRampToValueAtTime(118 * pitchFactor, now + 0.048);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.28, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+      osc.connect(gain).connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
+
+      if (noiseBuffer) {
+        const noise = c.createBufferSource();
+        const filter = c.createBiquadFilter();
+        const ng = c.createGain();
+        noise.buffer = noiseBuffer;
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1150 * pitchFactor, now);
+        filter.Q.setValueAtTime(1.8, now);
+        ng.gain.setValueAtTime(0.18, now);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+        noise.connect(filter).connect(ng).connect(c.destination);
+        noise.start(now);
+        noise.stop(now + 0.03);
+      }
+      return;
+    }
+
+    // Crisp mechanical tournament switch ("clack / 喀"):
+    // 1) Transient microswitch snap
+    if (noiseBuffer) {
+      const noise = c.createBufferSource();
+      const filter = c.createBiquadFilter();
+      const ng = c.createGain();
+      noise.buffer = noiseBuffer;
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(1500 * pitchFactor, now);
+      ng.gain.setValueAtTime(0.32, now);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+      noise.connect(filter).connect(ng).connect(c.destination);
+      noise.start(now);
+      noise.stop(now + 0.024);
+    }
+
+    // 2) Body detent thump
+    const body = c.createOscillator();
+    const bg = c.createGain();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(240 * pitchFactor, now);
+    body.frequency.exponentialRampToValueAtTime(86 * pitchFactor, now + 0.038);
+    bg.gain.setValueAtTime(0.0001, now);
+    bg.gain.linearRampToValueAtTime(0.24, now + 0.002);
+    bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.044);
+    body.connect(bg).connect(c.destination);
+    body.start(now);
+    body.stop(now + 0.05);
+
+    // 3) Crisp spring detent ping
+    const ping = c.createOscillator();
+    const pg = c.createGain();
+    ping.type = 'sine';
+    ping.frequency.setValueAtTime(1920 * pitchFactor, now);
+    ping.frequency.exponentialRampToValueAtTime(1180 * pitchFactor, now + 0.016);
+    pg.gain.setValueAtTime(0.0001, now);
+    pg.gain.linearRampToValueAtTime(0.11, now + 0.0015);
+    pg.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+    ping.connect(pg).connect(c.destination);
+    ping.start(now);
+    ping.stop(now + 0.022);
+  }
+
+  function playCountdownTick(finalSecond = false) {
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(finalSecond ? 980 : 720, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(finalSecond ? 0.14 : 0.09, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+    osc.connect(gain).connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.075);
+  }
+
+  function playPeriodTone() {
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+    for (const [offset, freq] of [[0, 620], [0.09, 495]]) {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + offset);
+      gain.gain.setValueAtTime(0.0001, now + offset);
+      gain.gain.linearRampToValueAtTime(0.13, now + offset + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.14);
+      osc.connect(gain).connect(c.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.16);
+    }
+  }
+
+  function playFlagBell() {
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+    const partials = [
+      [587.33, 0.16, 1.05],
+      [1174.66, 0.08, 0.72],
+      [1760.0, 0.04, 0.45]
+    ];
+    for (const [freq, amp, dur] of partials) {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(amp, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain).connect(c.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+    }
+  }
+
+  return { unlock, playClick, playCountdownTick, playPeriodTone, playFlagBell };
+})();
+</script>
+<script>
+'use strict';
+
+// Chess Clock — tactile tabletop mechanical clock engine.
+// Side 0 = White (bottom/right by default), Side 1 = Black (top/left by default).
+
+const STATE_KEY = 'chess-clock.state.v1';
+const LANG_KEY = 'chess-clock.language';
+const RING_CIRCUMFERENCE = 2 * Math.PI * 17;
+const RESET_HOLD_MS = 650;
+const RESET_ARM_MS = 3500;
+const SCHEMA_VERSION = 1;
+
+const PRESETS = [
+  { id: 'bullet-1-0', group: 'chess', nameKey: 'presetBullet', mode: 'fischer', mainMs: 60000, incMs: 0, periods: 0, periodMs: 0, label: '1+0' },
+  { id: 'bullet-2-1', group: 'chess', nameKey: 'presetBullet', mode: 'fischer', mainMs: 120000, incMs: 1000, periods: 0, periodMs: 0, label: '2+1' },
+  { id: 'blitz-3-0', group: 'chess', nameKey: 'presetBlitz', mode: 'fischer', mainMs: 180000, incMs: 0, periods: 0, periodMs: 0, label: '3+0' },
+  { id: 'blitz-3-2', group: 'chess', nameKey: 'presetBlitz', mode: 'fischer', mainMs: 180000, incMs: 2000, periods: 0, periodMs: 0, label: '3+2' },
+  { id: 'blitz-5-0', group: 'chess', nameKey: 'presetBlitz', mode: 'fischer', mainMs: 300000, incMs: 0, periods: 0, periodMs: 0, label: '5+0' },
+  { id: 'blitz-5-3', group: 'chess', nameKey: 'presetBlitz', mode: 'fischer', mainMs: 300000, incMs: 3000, periods: 0, periodMs: 0, label: '5+3' },
+  { id: 'rapid-10-0', group: 'chess', nameKey: 'presetRapid', mode: 'fischer', mainMs: 600000, incMs: 0, periods: 0, periodMs: 0, label: '10+0' },
+  { id: 'rapid-10-5', group: 'chess', nameKey: 'presetRapid', mode: 'fischer', mainMs: 600000, incMs: 5000, periods: 0, periodMs: 0, label: '10+5' },
+  { id: 'rapid-15-10', group: 'chess', nameKey: 'presetRapid', mode: 'fischer', mainMs: 900000, incMs: 10000, periods: 0, periodMs: 0, label: '15+10' },
+  { id: 'classical-30-0', group: 'chess', nameKey: 'presetClassical', mode: 'fischer', mainMs: 1800000, incMs: 0, periods: 0, periodMs: 0, label: '30+0' },
+  { id: 'go-1-3x15', group: 'go', nameKey: 'presetGoFast', mode: 'byoyomi', mainMs: 60000, incMs: 0, periods: 3, periodMs: 15000, label: '1m · 3×15s' },
+  { id: 'go-5-3x30', group: 'go', nameKey: 'presetGoStd', mode: 'byoyomi', mainMs: 300000, incMs: 0, periods: 3, periodMs: 30000, label: '5m · 3×30s' },
+  { id: 'go-10-3x30', group: 'go', nameKey: 'presetGoStd', mode: 'byoyomi', mainMs: 600000, incMs: 0, periods: 3, periodMs: 30000, label: '10m · 3×30s' },
+  { id: 'go-15-5x30', group: 'go', nameKey: 'presetGoStd', mode: 'byoyomi', mainMs: 900000, incMs: 0, periods: 5, periodMs: 30000, label: '15m · 5×30s' }
+];
+
+const DEFAULT_CONFIG = {
+  presetId: 'blitz-3-2',
+  mode: 'fischer',
+  mainMs: [180000, 180000],
+  incMs: 2000,
+  periods: 3,
+  periodMs: 30000
+};
+
+const el = id => document.getElementById(id);
+
+function safeGetStorage(key) {
+  try {
+    return localStorage.getItem('archive:chess-clock:v002:' + key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSetStorage(key, value) {
+  try {
+    localStorage.setItem('archive:chess-clock:v002:' + key, value);
+  } catch {}
+}
+
+function safeRemoveStorage(key) {
+  try {
+    localStorage.removeItem('archive:chess-clock:v002:' + key);
+  } catch {}
+}
+
+function clampInt(value, min, max, fallback) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+function parseStrictInt(raw) {
+  const str = String(raw ?? '').trim();
+  if (str === '') return NaN;
+  const n = Number(str);
+  return Number.isInteger(n) ? n : NaN;
+}
+
+function normalizeConfig(raw) {
+  if (!raw || typeof raw !== 'object') return cloneConfig(DEFAULT_CONFIG);
+  const mode = raw.mode === 'byoyomi' ? 'byoyomi' : 'fischer';
+  const m0 = Array.isArray(raw.mainMs) ? clampInt(raw.mainMs[0], 0, 10800000, 180000) : clampInt(raw.mainMs, 0, 10800000, 180000);
+  const m1 = Array.isArray(raw.mainMs) ? clampInt(raw.mainMs[1], 0, 10800000, m0) : m0;
+  const incMs = mode === 'fischer' ? clampInt(raw.incMs, 0, 120000, 0) : 0;
+  const periods = mode === 'byoyomi' ? clampInt(raw.periods, 1, 10, 3) : 0;
+  const periodMs = mode === 'byoyomi' ? clampInt(raw.periodMs, 5000, 120000, 30000) : 0;
+  const safeM0 = (mode === 'fischer' && m0 <= 0) ? 60000 : m0;
+  const safeM1 = (mode === 'fischer' && m1 <= 0) ? 60000 : m1;
+  const match = PRESETS.find(p =>
+    p.mode === mode && p.mainMs === safeM0 && p.mainMs === safeM1 &&
+    (mode === 'fischer' ? p.incMs === incMs : (p.periods === periods && p.periodMs === periodMs))
+  );
+  return {
+    presetId: match ? match.id : 'custom',
+    mode,
+    mainMs: [safeM0, safeM1],
+    incMs,
+    periods,
+    periodMs
+  };
+}
+
+function cloneConfig(c) {
+  return {
+    presetId: c.presetId,
+    mode: c.mode,
+    mainMs: [c.mainMs[0], c.mainMs[1]],
+    incMs: c.incMs,
+    periods: c.periods,
+    periodMs: c.periodMs
+  };
+}
+
+function defaultFacing() {
+  try {
+    return window.matchMedia('(min-width: 760px), (orientation: landscape) and (min-height: 300px) and (min-width: 600px)').matches
+      ? 'same'
+      : 'opposite';
+  } catch {
+    return 'opposite';
+  }
+}
+
+function loadPreferences() {
+  const defaults = {
+    schemaVersion: SCHEMA_VERSION,
+    config: cloneConfig(DEFAULT_CONFIG),
+    sound: true,
+    tone: 'mechanical',
+    wakeLock: true,
+    showTenths: true,
+    facing: defaultFacing(),
+    swapped: false
+  };
+  const raw = safeGetStorage(STATE_KEY);
+  if (!raw) return defaults;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return defaults;
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      config: normalizeConfig(parsed.config),
+      sound: typeof parsed.sound === 'boolean' ? parsed.sound : true,
+      tone: parsed.tone === 'wood' ? 'wood' : 'mechanical',
+      wakeLock: typeof parsed.wakeLock === 'boolean' ? parsed.wakeLock : true,
+      showTenths: typeof parsed.showTenths === 'boolean' ? parsed.showTenths : true,
+      facing: parsed.facing === 'same' ? 'same' : parsed.facing === 'opposite' ? 'opposite' : defaultFacing(),
+      swapped: typeof parsed.swapped === 'boolean' ? parsed.swapped : false
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function parseHashConfig() {
+  const rawHash = location.hash.replace(/^#/, '').trim();
+  if (!rawHash) return null;
+  const params = new URLSearchParams(rawHash);
+  const presetKey = params.get('preset');
+  if (presetKey) {
+    const found = PRESETS.find(p => p.id === presetKey);
+    if (found) {
+      return {
+        presetId: found.id,
+        mode: found.mode,
+        mainMs: [found.mainMs, found.mainMs],
+        incMs: found.incMs,
+        periods: found.periods,
+        periodMs: found.periodMs
+      };
+    }
+  }
+  const modeParam = params.get('mode');
+  if (modeParam !== 'fischer' && modeParam !== 'byoyomi') return null;
+  const min0 = clampInt(params.get('min'), 0, 180, 3);
+  const sec0 = clampInt(params.get('sec'), 0, 59, 0);
+  const bminRaw = params.get('bmin');
+  const bsecRaw = params.get('bsec');
+  const main0 = (min0 * 60 + sec0) * 1000;
+  const main1 = (bminRaw !== null || bsecRaw !== null)
+    ? (clampInt(bminRaw, 0, 180, min0) * 60 + clampInt(bsecRaw, 0, 59, sec0)) * 1000
+    : main0;
+  if (modeParam === 'fischer') {
+    if (main0 <= 0 || main1 <= 0) return null;
+    const incMs = clampInt(params.get('inc'), 0, 120, 0) * 1000;
+    return normalizeConfig({ mode: 'fischer', mainMs: [main0, main1], incMs });
+  }
+  const periods = clampInt(params.get('periods'), 1, 10, 3);
+  const periodMs = clampInt(params.get('period'), 5, 120, 30) * 1000;
+  return normalizeConfig({ mode: 'byoyomi', mainMs: [main0, main1], periods, periodMs });
+}
+
+// Runtime state
+const prefs = loadPreferences();
+const hashConfig = parseHashConfig();
+const activeConfig = hashConfig ? normalizeConfig(hashConfig) : cloneConfig(prefs.config);
+
+function sideColor(sideIdx) {
+  return (sideIdx === 0) !== prefs.swapped ? 'white' : 'black';
+}
+
+function firstSide() {
+  const firstColor = activeConfig.mode === 'byoyomi' ? 'black' : 'white';
+  return sideColor(0) === firstColor ? 0 : 1;
+}
+
+const clockState = {
+  phase: 'idle', // 'idle' | 'running' | 'paused' | 'flagged'
+  activeSide: firstSide(), // 0 = bottom, 1 = top
+  flaggedSide: -1,
+  lastTickAt: 0,
+  sides: [createSideState(activeConfig, 0), createSideState(activeConfig, 1)]
+};
+
+function createSideState(cfg, sideIdx) {
+  const colorIdx = sideColor(sideIdx) === 'white' ? 0 : 1;
+  const mainMs = cfg.mainMs[colorIdx];
+  const inByoyomi = cfg.mode === 'byoyomi' && mainMs === 0;
+  return {
+    mainMs,
+    periodMs: cfg.mode === 'byoyomi' ? cfg.periodMs : 0,
+    periodsLeft: cfg.mode === 'byoyomi' ? cfg.periods : 0,
+    inByoyomi,
+    moves: 0,
+    lastWarnSec: -1
+  };
+}
+
+function canSafelyReload() {
+  return clockState.phase === 'idle';
+}
+
+function savePreferences() {
+  safeSetStorage(STATE_KEY, JSON.stringify({
+    schemaVersion: SCHEMA_VERSION,
+    config: prefs.config,
+    sound: prefs.sound,
+    tone: prefs.tone,
+    wakeLock: prefs.wakeLock,
+    showTenths: prefs.showTenths,
+    facing: prefs.facing,
+    swapped: prefs.swapped
+  }));
+}
+
+// Language setup
+let langChoice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { langChoice ||= matchLanguage(localStorage.getItem('archive:chess-clock:v002:' + LANG_KEY)); } catch {}
+const languageSelect = el('language');
+languageSelect.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) languageSelect.add(new Option(text.name, code));
+
+function currentLang() {
+  return langChoice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function tr(key) {
+  const code = currentLang();
+  return messages[code]?.[key] ?? messages.en[key] ?? key;
+}
+
+// Safe rich-text renderer for **bold** segments (zero innerHTML).
+function setBoldText(node, text) {
+  node.replaceChildren();
+  const parts = String(text).split(/\*\*(.+?)\*\*/g);
+  for (let i = 0; i < parts.length; i++) {
+    if (!parts[i]) continue;
+    if (i % 2 === 1) {
+      const strong = document.createElement('strong');
+      strong.textContent = parts[i];
+      node.append(strong);
+    } else {
+      node.append(document.createTextNode(parts[i]));
+    }
+  }
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appName;
+  languageSelect.options[0].textContent = t.auto;
+  languageSelect.value = langChoice || 'auto';
+  el('language').setAttribute('aria-label', t.language);
+  el('help').setAttribute('aria-label', t.help);
+  el('close').setAttribute('aria-label', t.close);
+  el('presetClose').setAttribute('aria-label', t.close);
+  el('swapBtn').setAttribute('aria-label', t.swapLabel);
+  el('swapBtn').title = t.swapLabel;
+  el('soundBtn').setAttribute('aria-label', t.soundToggleLabel);
+  el('soundBtn').title = t.soundToggleLabel;
+  el('presetBtn').setAttribute('aria-label', t.timeControl);
+  el('resetBtn').setAttribute('aria-label', t.reset);
+  el('topMinusBtn').setAttribute('aria-label', t.adjustMinus);
+  el('topPlusBtn').setAttribute('aria-label', t.adjustPlus);
+  el('bottomMinusBtn').setAttribute('aria-label', t.adjustMinus);
+  el('bottomPlusBtn').setAttribute('aria-label', t.adjustPlus);
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    const value = t[key];
+    if (value === undefined) continue;
+    if (key.startsWith('guide') && key !== 'guideTitle') setBoldText(node, value);
+    else node.textContent = value;
+  }
+
+  renderPresets();
+  updateWakeStatus();
+  renderAll();
+}
+
+languageSelect.onchange = () => {
+  langChoice = matchLanguage(languageSelect.value);
+  if (langChoice) safeSetStorage(LANG_KEY, langChoice);
+  else safeRemoveStorage(LANG_KEY);
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+window.addEventListener('languagechange', () => { if (!langChoice) translate(); });
+
+// Version badge (Beta flag shown in UI while version.js keeps strict v001)
+el('version').textContent = RELEASE + ' · Beta';
+
+// Formatting helpers
+function formatShortDuration(ms) {
+  const totalSec = Math.max(0, Math.round(ms / 1000));
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return s === 0 ? `${m}m` : `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function formatConfigBadge(cfg) {
+  const same = cfg.mainMs[0] === cfg.mainMs[1];
+  if (cfg.mode === 'fischer') {
+    const left = cfg.mainMs[0] % 60000 === 0 ? String(cfg.mainMs[0] / 60000) : formatShortDuration(cfg.mainMs[0]);
+    const inc = Math.round(cfg.incMs / 1000);
+    if (same) return `${left}+${inc}`;
+    const right = cfg.mainMs[1] % 60000 === 0 ? String(cfg.mainMs[1] / 60000) : formatShortDuration(cfg.mainMs[1]);
+    return `${left}/${right}+${inc}`;
+  }
+  const main = formatShortDuration(cfg.mainMs[0]);
+  const pSec = Math.round(cfg.periodMs / 1000);
+  return same ? `${main} · ${cfg.periods}×${pSec}s` : `${main}/${formatShortDuration(cfg.mainMs[1])} · ${cfg.periods}×${pSec}s`;
+}
+
+function formatTimeParts(ms, allowTenths) {
+  const clamped = Math.max(0, ms);
+  const showTenths = allowTenths && clamped < 20000;
+  if (showTenths) {
+    const totalTenths = Math.ceil(clamped / 100);
+    const totalSec = Math.floor(totalTenths / 10);
+    const tenths = totalTenths % 10;
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    const main = h > 0
+      ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+      : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    return { main, tenths: `.${tenths}` };
+  }
+  const totalSec = Math.ceil(clamped / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const main = h > 0
+    ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+    : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return { main, tenths: '' };
+}
+
+function buildDeepLinkUrl() {
+  const url = new URL(location.href);
+  url.search = '';
+  if (activeConfig.presetId && activeConfig.presetId !== 'custom') {
+    url.hash = 'preset=' + activeConfig.presetId;
+    return url.href;
+  }
+  const p = new URLSearchParams();
+  p.set('mode', activeConfig.mode);
+  const s0 = Math.round(activeConfig.mainMs[0] / 1000);
+  p.set('min', String(Math.floor(s0 / 60)));
+  if (s0 % 60) p.set('sec', String(s0 % 60));
+  if (activeConfig.mainMs[1] !== activeConfig.mainMs[0]) {
+    const s1 = Math.round(activeConfig.mainMs[1] / 1000);
+    p.set('bmin', String(Math.floor(s1 / 60)));
+    if (s1 % 60) p.set('bsec', String(s1 % 60));
+  }
+  if (activeConfig.mode === 'fischer') {
+    p.set('inc', String(Math.round(activeConfig.incMs / 1000)));
+  } else {
+    p.set('periods', String(activeConfig.periods));
+    p.set('period', String(Math.round(activeConfig.periodMs / 1000)));
+  }
+  url.hash = p.toString();
+  return url.href;
+}
+
+// Top Layer Toast feedback (R098, non-shifting)
+let toastTimer = null;
+function showToast(text) {
+  const node = el('toast');
+  node.textContent = text;
+  if (typeof node.showPopover === 'function') {
+    try { if (!node.matches(':popover-open')) node.showPopover(); } catch {}
+  }
+  node.classList.add('is-open');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    node.classList.remove('is-open');
+    if (typeof node.hidePopover === 'function') {
+      try { if (node.matches(':popover-open')) node.hidePopover(); } catch {}
+    }
+  }, 1800);
+}
+
+// Increment flash indicator
+const flashTimers = [null, null];
+function triggerFlash(side, text) {
+  const node = side === 0 ? el('flashBottom') : el('flashTop');
+  if (!node) return;
+  node.textContent = text;
+  node.classList.remove('show');
+  // Restart subtle fade cleanly without reflowing siblings
+  requestAnimationFrame(() => {
+    node.classList.add('show');
+  });
+  clearTimeout(flashTimers[side]);
+  flashTimers[side] = setTimeout(() => node.classList.remove('show'), 650);
+}
+
+// Wake Lock management (never uses silent audio fallback)
+let wakeSentinel = null;
+async function syncWakeLock() {
+  const want = prefs.wakeLock && clockState.phase === 'running' && document.visibilityState === 'visible';
+  if (!('wakeLock' in navigator)) {
+    updateWakeStatus();
+    return;
+  }
+  if (want && !wakeSentinel) {
+    try {
+      wakeSentinel = await navigator.wakeLock.request('screen');
+      wakeSentinel.addEventListener('release', () => {
+        wakeSentinel = null;
+        updateWakeStatus();
+      });
+    } catch {
+      wakeSentinel = null;
+    }
+  } else if (!want && wakeSentinel) {
+    try { await wakeSentinel.release(); } catch {}
+    wakeSentinel = null;
+  }
+  updateWakeStatus();
+}
+
+function updateWakeStatus() {
+  const node = el('wakeLockStatus');
+  if (!node) return;
+  if (!('wakeLock' in navigator)) node.textContent = tr('wakeUnsupported');
+  else if (wakeSentinel) node.textContent = tr('wakeActive');
+  else node.textContent = prefs.wakeLock ? tr('wakeIdle') : '';
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && clockState.phase === 'running') {
+    advanceClock(performance.now());
+    syncWakeLock();
+    scheduleTick();
+  }
+});
+
+// Core timing engine (drift-free monotonic clock)
+let rafId = 0;
+let fallbackTimer = 0;
+
+function stopLoop() {
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+  if (fallbackTimer) {
+    clearTimeout(fallbackTimer);
+    fallbackTimer = 0;
+  }
+}
+
+function scheduleTick() {
+  stopLoop();
+  if (clockState.phase !== 'running') return;
+  rafId = requestAnimationFrame(now => {
+    rafId = 0;
+    advanceClock(now);
+    renderClocks();
+    if (clockState.phase === 'running') scheduleTick();
+  });
+  fallbackTimer = setTimeout(() => {
+    fallbackTimer = 0;
+    if (clockState.phase === 'running') {
+      advanceClock(performance.now());
+      renderClocks();
+      if (clockState.phase === 'running') scheduleTick();
+    }
+  }, 250);
+}
+
+function advanceClock(now) {
+  if (clockState.phase !== 'running') return;
+  const dt = Math.max(0, now - clockState.lastTickAt);
+  clockState.lastTickAt = now;
+  const side = clockState.sides[clockState.activeSide];
+
+  if (activeConfig.mode === 'fischer') {
+    side.mainMs = Math.max(0, side.mainMs - dt);
+    if (side.mainMs === 0) {
+      triggerFlag(clockState.activeSide);
+    }
+    return;
+  }
+
+  // Japanese Go Byo-yomi (coalesce audio if a single dt jumps across multiple periods)
+  let rem = dt;
+  let crossedPeriod = false;
+  if (!side.inByoyomi) {
+    if (side.mainMs > rem) {
+      side.mainMs -= rem;
+      return;
+    }
+    rem -= side.mainMs;
+    side.mainMs = 0;
+    side.inByoyomi = true;
+    side.periodMs = activeConfig.periodMs;
+    side.lastWarnSec = -1;
+    crossedPeriod = true;
+  }
+
+  let countdownBeep = 0; // 0 = none, 1 = normal, 2 = final second
+  while (rem >= 0 && side.inByoyomi && clockState.phase === 'running') {
+    if (side.periodMs > rem) {
+      side.periodMs -= rem;
+      const secLeft = Math.ceil(side.periodMs / 1000);
+      if (secLeft <= 5 && secLeft >= 1 && secLeft !== side.lastWarnSec) {
+        side.lastWarnSec = secLeft;
+        countdownBeep = secLeft === 1 ? 2 : 1;
+      }
+      break;
+    }
+    rem -= side.periodMs;
+    if (side.periodsLeft > 1) {
+      side.periodsLeft -= 1;
+      side.periodMs = activeConfig.periodMs;
+      side.lastWarnSec = -1;
+      crossedPeriod = true;
+    } else {
+      side.periodsLeft = 0;
+      side.periodMs = 0;
+      triggerFlag(clockState.activeSide);
+      return;
+    }
+  }
+
+  if (prefs.sound && typeof ClockAudio !== 'undefined') {
+    if (crossedPeriod) ClockAudio.playPeriodTone();
+    else if (countdownBeep) ClockAudio.playCountdownTick(countdownBeep === 2);
+  }
+}
+
+function triggerFlag(sideIdx) {
+  clockState.phase = 'flagged';
+  clockState.flaggedSide = sideIdx;
+  stopLoop();
+  syncWakeLock();
+  if (prefs.sound && typeof ClockAudio !== 'undefined') ClockAudio.playFlagBell();
+  renderAll();
+}
+
+function pressPaddle(sideIdx) {
+  if (typeof ClockAudio !== 'undefined') ClockAudio.unlock();
+  if (clockState.phase === 'flagged' || clockState.phase === 'paused') return;
+
+  if (clockState.phase === 'idle') {
+    const startSide = sideIdx === 0 ? 1 : 0;
+    clockState.activeSide = startSide;
+    clockState.phase = 'running';
+    clockState.lastTickAt = performance.now();
+    if (prefs.sound && typeof ClockAudio !== 'undefined') ClockAudio.playClick(sideIdx, prefs.tone);
+    syncWakeLock();
+    renderAll();
+    scheduleTick();
+    return;
+  }
+
+  // Only the active player's paddle switches the turn (prevents accidental double taps).
+  if (sideIdx !== clockState.activeSide) return;
+
+  const now = performance.now();
+  advanceClock(now);
+  if (clockState.phase !== 'running') return;
+
+  const mover = clockState.sides[sideIdx];
+  mover.moves += 1;
+
+  if (activeConfig.mode === 'fischer' && activeConfig.incMs > 0) {
+    mover.mainMs += activeConfig.incMs;
+    triggerFlash(sideIdx, `+${Math.round(activeConfig.incMs / 1000)}s`);
+  } else if (activeConfig.mode === 'byoyomi' && mover.inByoyomi) {
+    mover.periodMs = activeConfig.periodMs;
+    mover.lastWarnSec = -1;
+  }
+
+  clockState.activeSide = sideIdx === 0 ? 1 : 0;
+  clockState.lastTickAt = now;
+  if (prefs.sound && typeof ClockAudio !== 'undefined') ClockAudio.playClick(sideIdx, prefs.tone);
+  renderAll();
+}
+
+function togglePlayPause() {
+  if (typeof ClockAudio !== 'undefined') ClockAudio.unlock();
+  disarmReset();
+  if (clockState.phase === 'flagged') return;
+
+  if (clockState.phase === 'running') {
+    advanceClock(performance.now());
+    if (clockState.phase === 'running') {
+      clockState.phase = 'paused';
+      stopLoop();
+      syncWakeLock();
+    }
+    renderAll();
+    return;
+  }
+
+  if (clockState.phase === 'idle') {
+    clockState.activeSide = firstSide();
+  }
+  clockState.phase = 'running';
+  clockState.lastTickAt = performance.now();
+  if (prefs.sound && typeof ClockAudio !== 'undefined') ClockAudio.playClick(clockState.activeSide, prefs.tone);
+  syncWakeLock();
+  renderAll();
+  scheduleTick();
+}
+
+function isDirty() {
+  if (clockState.phase !== 'idle') return true;
+  const init0 = activeConfig.mainMs[sideColor(0) === 'white' ? 0 : 1];
+  const init1 = activeConfig.mainMs[sideColor(1) === 'white' ? 0 : 1];
+  return clockState.sides[0].moves > 0 || clockState.sides[1].moves > 0 ||
+    clockState.sides[0].mainMs !== init0 ||
+    clockState.sides[1].mainMs !== init1;
+}
+
+function resetClock(notify = true) {
+  stopLoop();
+  disarmReset();
+  clockState.phase = 'idle';
+  clockState.activeSide = firstSide();
+  clockState.flaggedSide = -1;
+  clockState.lastTickAt = 0;
+  clockState.sides = [createSideState(activeConfig, 0), createSideState(activeConfig, 1)];
+  syncWakeLock();
+  renderAll();
+  if (notify) showToast(tr('resetDone'));
+}
+
+function swapSides() {
+  if (clockState.phase !== 'idle') return;
+  disarmReset();
+  prefs.swapped = !prefs.swapped;
+  savePreferences();
+  clockState.activeSide = firstSide();
+  clockState.sides = [createSideState(activeConfig, 0), createSideState(activeConfig, 1)];
+  renderAll();
+  showToast(tr('swappedToast'));
+}
+
+function adjustSideTime(sideIdx, deltaMs) {
+  if (clockState.phase !== 'paused') return;
+  const s = clockState.sides[sideIdx];
+  if (activeConfig.mode === 'byoyomi' && s.inByoyomi) {
+    const cap = Math.max(activeConfig.periodMs, 120000);
+    s.periodMs = Math.max(1000, Math.min(cap, s.periodMs + deltaMs));
+  } else {
+    s.mainMs = Math.max(1000, Math.min(10800000, s.mainMs + deltaMs));
+  }
+  s.lastWarnSec = -1;
+  triggerFlash(sideIdx, deltaMs > 0 ? '+10s' : '−10s');
+  renderClocks();
+}
+
+// Mistouch-proof Reset (hold 650ms with ring progress OR tap twice within 3.5s)
+let resetHoldRaf = 0;
+let resetHoldStart = 0;
+let resetArmed = false;
+let resetArmTimer = 0;
+let holdCompleted = false;
+
+function setRingProgress(ratio) {
+  const bar = el('resetRingBar');
+  if (!bar) return;
+  const clamped = Math.max(0, Math.min(1, ratio));
+  bar.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - clamped));
+}
+
+function cancelHold() {
+  if (resetHoldRaf) {
+    cancelAnimationFrame(resetHoldRaf);
+    resetHoldRaf = 0;
+  }
+  el('resetBtn').classList.remove('is-holding');
+  if (!resetArmed) setRingProgress(0);
+}
+
+function disarmReset() {
+  cancelHold();
+  resetArmed = false;
+  clearTimeout(resetArmTimer);
+  resetArmTimer = 0;
+  el('resetBtn').classList.remove('is-armed');
+  el('resetHint').textContent = '';
+  setRingProgress(0);
+}
+
+function armReset() {
+  resetArmed = true;
+  el('resetBtn').classList.add('is-armed');
+  el('resetHint').textContent = tr('tapAgainReset');
+  showToast(tr('tapAgainReset'));
+  setRingProgress(1);
+  clearTimeout(resetArmTimer);
+  resetArmTimer = setTimeout(disarmReset, RESET_ARM_MS);
+}
+
+const resetBtn = el('resetBtn');
+resetBtn.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0 || resetBtn.disabled || !isDirty()) return;
+  holdCompleted = false;
+  resetHoldStart = performance.now();
+  resetBtn.classList.add('is-holding');
+  const tickHold = now => {
+    const ratio = (now - resetHoldStart) / RESET_HOLD_MS;
+    if (ratio >= 1) {
+      holdCompleted = true;
+      cancelHold();
+      resetClock(true);
+      return;
+    }
+    setRingProgress(ratio);
+    resetHoldRaf = requestAnimationFrame(tickHold);
+  };
+  resetHoldRaf = requestAnimationFrame(tickHold);
+});
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) {
+  resetBtn.addEventListener(ev, () => cancelHold());
+}
+resetBtn.addEventListener('click', () => {
+  if (holdCompleted) {
+    holdCompleted = false;
+    return;
+  }
+  if (!isDirty()) return;
+  if (resetArmed) resetClock(true);
+  else armReset();
+});
+
+// Wire paddles with instant pointerdown + safe synthetic-click deduplication
+function wirePaddle(button, sideIdx) {
+  let ignoreClickUntil = 0;
+  button.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    ignoreClickUntil = Date.now() + 420;
+    pressPaddle(sideIdx);
+  });
+  button.addEventListener('click', () => {
+    if (Date.now() < ignoreClickUntil) return;
+    pressPaddle(sideIdx);
+  });
+}
+
+wirePaddle(el('padBottom'), 0);
+wirePaddle(el('padTop'), 1);
+
+el('topMinusBtn').addEventListener('click', () => adjustSideTime(1, -10000));
+el('topPlusBtn').addEventListener('click', () => adjustSideTime(1, 10000));
+el('bottomMinusBtn').addEventListener('click', () => adjustSideTime(0, -10000));
+el('bottomPlusBtn').addEventListener('click', () => adjustSideTime(0, 10000));
+
+// Center bridge buttons
+el('playBtn').addEventListener('click', togglePlayPause);
+
+el('swapBtn').addEventListener('click', swapSides);
+
+el('soundBtn').addEventListener('click', () => {
+  prefs.sound = !prefs.sound;
+  savePreferences();
+  if (prefs.sound && typeof ClockAudio !== 'undefined') ClockAudio.playClick(0, prefs.tone);
+  renderAll();
+});
+
+// Presets & Custom dialog
+const presetDialog = el('presetDialog');
+const helpDialog = el('helpDialog');
+
+function applyConfig(cfg) {
+  const normalized = normalizeConfig(cfg);
+  Object.assign(activeConfig, cloneConfig(normalized));
+  prefs.config = cloneConfig(normalized);
+  savePreferences();
+  if (location.protocol !== 'file:' && location.hash) {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  resetClock(false);
+  if (presetDialog.open) presetDialog.close();
+}
+
+function renderPresets() {
+  const chessGrid = el('chessPresetGrid');
+  const goGrid = el('goPresetGrid');
+  chessGrid.replaceChildren();
+  goGrid.replaceChildren();
+  for (const preset of PRESETS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset-card' + (activeConfig.presetId === preset.id ? ' is-selected' : '');
+    const title = document.createElement('strong');
+    title.dir = 'ltr';
+    title.textContent = preset.label;
+    const sub = document.createElement('small');
+    sub.textContent = tr(preset.nameKey);
+    btn.append(title, sub);
+    btn.addEventListener('click', () => applyConfig({
+      presetId: preset.id,
+      mode: preset.mode,
+      mainMs: [preset.mainMs, preset.mainMs],
+      incMs: preset.incMs,
+      periods: preset.periods,
+      periodMs: preset.periodMs
+    }));
+    (preset.group === 'go' ? goGrid : chessGrid).append(btn);
+  }
+}
+
+function syncCustomForm() {
+  const mode = activeConfig.mode;
+  el('customMode').value = mode;
+  const s0 = Math.round(activeConfig.mainMs[0] / 1000);
+  const s1 = Math.round(activeConfig.mainMs[1] / 1000);
+  el('customMin').value = String(Math.floor(s0 / 60));
+  el('customSec').value = String(s0 % 60);
+  el('customInc').value = String(Math.round(activeConfig.incMs / 1000));
+  el('customPeriods').value = String(activeConfig.periods || 3);
+  el('customPeriodSec').value = String(Math.round((activeConfig.periodMs || 30000) / 1000));
+  const asym = s0 !== s1;
+  el('customAsym').checked = asym;
+  el('customBlackMin').value = String(Math.floor(s1 / 60));
+  el('customBlackSec').value = String(s1 % 60);
+  updateCustomVisibility();
+  el('customError').hidden = true;
+}
+
+function updateCustomVisibility() {
+  const isByoyomi = el('customMode').value === 'byoyomi';
+  el('fischerFields').hidden = isByoyomi;
+  el('byoyomiFields').hidden = !isByoyomi;
+  el('asymFields').hidden = !el('customAsym').checked;
+}
+
+el('customMode').addEventListener('change', updateCustomVisibility);
+el('customAsym').addEventListener('change', updateCustomVisibility);
+
+el('presetBtn').addEventListener('click', () => {
+  disarmReset();
+  renderPresets();
+  syncCustomForm();
+  presetDialog.showModal();
+});
+
+el('applyCustomBtn').addEventListener('click', () => {
+  const mode = el('customMode').value === 'byoyomi' ? 'byoyomi' : 'fischer';
+  const min0 = parseStrictInt(el('customMin').value);
+  const sec0 = parseStrictInt(el('customSec').value);
+  const errNode = el('customError');
+  const fail = () => {
+    errNode.textContent = tr('invalidTime');
+    errNode.hidden = false;
+  };
+  if (Number.isNaN(min0) || Number.isNaN(sec0) || min0 < 0 || min0 > 180 || sec0 < 0 || sec0 > 59) {
+    return fail();
+  }
+  const main0 = (min0 * 60 + sec0) * 1000;
+  const asym = el('customAsym').checked;
+  let main1 = main0;
+  if (asym) {
+    const bMin = parseStrictInt(el('customBlackMin').value);
+    const bSec = parseStrictInt(el('customBlackSec').value);
+    if (Number.isNaN(bMin) || Number.isNaN(bSec) || bMin < 0 || bMin > 180 || bSec < 0 || bSec > 59) {
+      return fail();
+    }
+    main1 = (bMin * 60 + bSec) * 1000;
+  }
+  let incMs = 0;
+  let periods = 0;
+  let periodMs = 0;
+  if (mode === 'fischer') {
+    const inc = parseStrictInt(el('customInc').value);
+    if (main0 <= 0 || main1 <= 0 || Number.isNaN(inc) || inc < 0 || inc > 120) {
+      return fail();
+    }
+    incMs = inc * 1000;
+  } else {
+    const pCount = parseStrictInt(el('customPeriods').value);
+    const pSec = parseStrictInt(el('customPeriodSec').value);
+    if (Number.isNaN(pCount) || Number.isNaN(pSec) || pCount < 1 || pCount > 10 || pSec < 5 || pSec > 120) {
+      return fail();
+    }
+    periods = pCount;
+    periodMs = pSec * 1000;
+  }
+  errNode.hidden = true;
+  applyConfig({ mode, mainMs: [main0, main1], incMs, periods, periodMs });
+});
+
+// Help & Preferences dialog
+el('help').addEventListener('click', () => {
+  el('soundToggle').checked = prefs.sound;
+  el('toneSelect').value = prefs.tone;
+  el('wakeLockToggle').checked = prefs.wakeLock;
+  el('tenthsToggle').checked = prefs.showTenths;
+  el('flipToggle').checked = prefs.facing === 'opposite';
+  updateWakeStatus();
+  helpDialog.showModal();
+});
+
+el('soundToggle').addEventListener('change', () => {
+  prefs.sound = el('soundToggle').checked;
+  savePreferences();
+  renderAll();
+});
+
+el('toneSelect').addEventListener('change', () => {
+  prefs.tone = el('toneSelect').value === 'wood' ? 'wood' : 'mechanical';
+  savePreferences();
+  if (prefs.sound && typeof ClockAudio !== 'undefined') ClockAudio.playClick(0, prefs.tone);
+});
+
+el('testSoundBtn').addEventListener('click', () => {
+  if (typeof ClockAudio !== 'undefined') ClockAudio.playClick(0, prefs.tone);
+});
+
+el('wakeLockToggle').addEventListener('change', () => {
+  prefs.wakeLock = el('wakeLockToggle').checked;
+  savePreferences();
+  syncWakeLock();
+});
+
+el('tenthsToggle').addEventListener('change', () => {
+  prefs.showTenths = el('tenthsToggle').checked;
+  savePreferences();
+  renderClocks();
+});
+
+el('flipToggle').addEventListener('change', () => {
+  prefs.facing = el('flipToggle').checked ? 'opposite' : 'same';
+  savePreferences();
+  renderAll();
+});
+
+el('shareBtn').addEventListener('click', async () => {
+  const url = buildDeepLinkUrl();
+  try {
+    if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      await navigator.share({ title: tr('appName'), url });
+      return;
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast(tr('linkCopied'));
+  } catch {
+    showToast(tr('copyFallback'));
+  }
+});
+
+// Keyboard controls
+document.addEventListener('keydown', event => {
+  const tag = event.target?.tagName;
+  const inInput = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+  if (event.key === 'Escape') {
+    if (helpDialog.open || presetDialog.open) return;
+    if (clockState.phase === 'running') {
+      event.preventDefault();
+      togglePlayPause();
+    }
+    return;
+  }
+
+  if (inInput || helpDialog.open || presetDialog.open) return;
+
+  if (event.key === '?') {
+    event.preventDefault();
+    el('help').click();
+    return;
+  }
+  if (event.key === 'm' || event.key === 'M') {
+    event.preventDefault();
+    el('soundBtn').click();
+    return;
+  }
+  if (event.key === ' ' || event.key === 'Enter') {
+    // Allow focused buttons to handle their own Enter/Space natively.
+    if (tag === 'BUTTON' && event.target.id !== 'padTop' && event.target.id !== 'padBottom') return;
+    event.preventDefault();
+    if (clockState.phase === 'idle') pressPaddle(firstSide() === 0 ? 1 : 0);
+    else if (clockState.phase === 'running') pressPaddle(clockState.activeSide);
+    else if (clockState.phase === 'paused') togglePlayPause();
+    return;
+  }
+  if (event.key === 'q' || event.key === 'Q' || event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+    event.preventDefault();
+    pressPaddle(1);
+    return;
+  }
+  if (event.key === 'p' || event.key === 'P' || event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+    event.preventDefault();
+    pressPaddle(0);
+  }
+});
+
+// Render routines (strictly zero layout-shift updates)
+function renderSide(sideIdx) {
+  const isTop = sideIdx === 1;
+  const pad = el(isTop ? 'padTop' : 'padBottom');
+  const labelEl = el(isTop ? 'labelTop' : 'labelBottom');
+  const timeEl = el(isTop ? 'timeTop' : 'timeBottom');
+  const mainSpan = timeEl.querySelector('.time-main');
+  const tenthsSpan = timeEl.querySelector('.time-tenths');
+  const movesEl = el(isTop ? 'movesTop' : 'movesBottom');
+  const ruleEl = el(isTop ? 'ruleTop' : 'ruleBottom');
+  const stateEl = el(isTop ? 'stateTop' : 'stateBottom');
+  const s = clockState.sides[sideIdx];
+  const color = sideColor(sideIdx);
+
+  pad.dataset.color = color;
+  labelEl.textContent = tr(color);
+  pad.setAttribute('aria-label', tr(color) + ' ' + tr('clockAria'));
+
+  const isActive = (clockState.phase === 'running' || clockState.phase === 'paused') && clockState.activeSide === sideIdx;
+  const isFlagged = clockState.phase === 'flagged' && clockState.flaggedSide === sideIdx;
+  const displayMs = s.inByoyomi ? s.periodMs : s.mainMs;
+  const isWarn = !isFlagged && !s.inByoyomi && displayMs > 0 && displayMs < 20000 && displayMs >= 10000;
+  const isCritical = !isFlagged && (
+    (s.inByoyomi && (s.periodsLeft <= 1 || displayMs < 10000)) ||
+    (!s.inByoyomi && displayMs < 10000)
+  );
+
+  pad.classList.toggle('is-active', isActive && clockState.phase === 'running');
+  pad.classList.toggle('is-paused', isActive && clockState.phase === 'paused');
+  pad.classList.toggle('is-warn', isWarn);
+  pad.classList.toggle('is-critical', isCritical);
+  pad.classList.toggle('is-byoyomi', s.inByoyomi && !isFlagged);
+  pad.classList.toggle('is-flagged', isFlagged);
+  pad.setAttribute('aria-pressed', isActive && clockState.phase === 'running' ? 'true' : 'false');
+
+  const parts = formatTimeParts(displayMs, prefs.showTenths);
+  mainSpan.textContent = parts.main;
+  tenthsSpan.textContent = parts.tenths;
+  movesEl.textContent = String(s.moves);
+
+  if (activeConfig.mode === 'fischer') {
+    const incSec = Math.round(activeConfig.incMs / 1000);
+    ruleEl.textContent = incSec > 0 ? `+${incSec}s` : '—';
+  } else {
+    const pSec = Math.round(activeConfig.periodMs / 1000);
+    ruleEl.textContent = `${s.periodsLeft}×${pSec}s`;
+  }
+
+  if (isFlagged) stateEl.textContent = tr('stateFlag');
+  else if (clockState.phase === 'idle') stateEl.textContent = tr('stateReady');
+  else if (clockState.phase === 'paused' && isActive) stateEl.textContent = tr('statePaused');
+  else if (s.inByoyomi && isActive) stateEl.textContent = tr('stateByoyomi');
+  else stateEl.textContent = '';
+}
+
+function renderClocks() {
+  renderSide(0);
+  renderSide(1);
+}
+
+function renderAll() {
+  const stage = el('clockStage');
+  stage.dataset.facing = prefs.facing;
+  stage.dataset.phase = clockState.phase;
+
+  el('presetLabel').textContent = formatConfigBadge(activeConfig);
+  el('swapBtn').setAttribute('aria-pressed', prefs.swapped ? 'true' : 'false');
+  el('swapBtn').disabled = clockState.phase !== 'idle';
+  el('soundBtn').setAttribute('aria-pressed', prefs.sound ? 'true' : 'false');
+  el('playBtn').setAttribute('aria-label', clockState.phase === 'running' ? tr('pause') : tr('start'));
+  el('playBtn').disabled = clockState.phase === 'flagged';
+  el('resetBtn').disabled = !isDirty();
+  renderClocks();
+}
+
+// Global error escape hatch (never leave user on a dead screen)
+function showRuntimeError() {
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = false;
+}
+window.addEventListener('error', showRuntimeError);
+window.addEventListener('unhandledrejection', showRuntimeError);
+el('errorResetBtn').addEventListener('click', () => {
+  safeRemoveStorage(STATE_KEY);
+  safeRemoveStorage(LANG_KEY);
+  history.go(0);
+});
+
+window.addEventListener('hashchange', () => {
+  if (clockState.phase !== 'idle') return;
+  const next = parseHashConfig();
+  if (!next) return;
+  Object.assign(activeConfig, cloneConfig(next));
+  clockState.sides = [createSideState(activeConfig, 0), createSideState(activeConfig, 1)];
+  renderAll();
+});
+
+// Boot
+translate();
+if (typeof Audio !== 'undefined' || typeof window.AudioContext !== 'undefined' || typeof window.webkitAudioContext !== 'undefined') {
+  updateWakeStatus();
+}
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'chess-clock-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

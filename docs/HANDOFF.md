@@ -78,3 +78,5 @@ node tools/preview.mjs
 ## 已知限制與下一步
 - 行動裝置靜音開關或背景分頁可能暫停 Web Audio 聲響或釋放 Wake Lock（說明內已提醒並附試聽鍵）。
 - 未來可依實機回饋決定是否補充「聲音倒數語音」或轉正（移除 `Beta` 標記）。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
